@@ -7,6 +7,7 @@ import { CartScreen } from '@/components/pages/cart/CartScreen';
 import { SettingsScreen } from '@/components/pages/profile/settings/SettingsScreen';
 import { NotificationSettingsScreen } from '@/components/pages/profile/settings/notification-settings/NotificationSettingsScreen';
 import { AddressesScreen } from '@/components/pages/addresses/AddressesScreen';
+import { AddressFormScreen } from '@/components/pages/addresses/address-form/AddressFormScreen';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { MainTabNavigator } from './MainTabNavigator';
 
@@ -30,5 +31,6 @@ export const MainNavigator = () => (
       component={NotificationSettingsScreen}
     />
     <Stack.Screen name="Addresses" component={AddressesScreen} />
+    <Stack.Screen name="AddressForm" component={AddressFormScreen} />
   </Stack.Navigator>
 );
