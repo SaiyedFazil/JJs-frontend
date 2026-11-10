@@ -31,7 +31,7 @@ This is a **React Native CLI** app (v0.85, TypeScript strict mode) for a food or
 index.js → App.tsx → AppProviders → RootNavigator (one stack) → AuthNavigator | CompleteProfileScreen | MainNavigator
 ```
 
-`App.tsx` (repo root) renders `src/components/providers/AppProviders.tsx` — `GestureHandlerRootView` → `KeyboardProvider` → `SafeAreaProvider` → `HeroUINativeProvider` — around the status bar and `RootNavigator`.
+`App.tsx` (repo root) renders `src/components/providers/AppProviders.tsx` — `GestureHandlerRootView` → `KeyboardProvider` → `SafeAreaProvider` → `HeroUINativeProvider` → `QueryProvider` (TanStack Query, inside HeroUI so a failed background change can toast) — around the status bar and `RootNavigator`.
 
 ### Folder Structure
 
@@ -43,17 +43,19 @@ src/
 ├── components/
 │   ├── ui/               # design-system kit (token-only primitives)
 │   ├── layout/           # app chrome — CustomTabBar
-│   ├── providers/        # AppProviders
-│   ├── custom/           # shared composites — PlaceholderScreen, QuantityControl, UndoBanner
+│   ├── providers/        # AppProviders, QueryProvider
+│   ├── custom/           # shared composites — PlaceholderScreen, QuantityControl, UndoBanner, ConfirmDialog, PillButton
 │   └── pages/<feature>/  # screens: <Name>Screen.tsx, components/, hooks/, <sub-page>/
 ├── lib/
-│   ├── api/              # api-client.ts, endpoints.ts, <domain>/<domain>-api.ts
+│   ├── api/              # api-client.ts, session.ts, api-error.ts, endpoints.ts, <domain>/<domain>-api.ts
+│   ├── query-client.ts   # the TanStack QueryClient
 │   ├── storage.ts        # MMKV
-│   └── validation.ts
+│   ├── validation.ts
+│   └── address-*.ts …    # pure address logic: format, validation, form state, cache mutations
 ├── hooks/                # shared hooks — use-*.ts
 ├── store/                # Zustand — *.store.ts
 ├── types/                # *.types.ts, including every navigator ParamList
-├── constants/            # leaf constants (avatars, layout)
+├── constants/            # leaf constants (avatars, layout, map, address-fields)
 ├── data/                 # mock data + image maps (API seams)
 └── assets/
 ```
@@ -72,17 +74,20 @@ All param lists live in `src/types/navigation.types.ts`; screens never import a 
 - `MainTabNavigator` — bottom tabs with `CustomTabBar`: Home, Menu, Favourites, Profile (Favourites is a placeholder). Between Menu and Favourites, `CustomTabBar` docks `CartFab` (`src/components/layout/CartTabButton.tsx`): it is not a route, and it is shown only while the cart holds something (`useCartPresence` animates it and its slot in and out). It rises `CART_FAB_OVERHANG` above the pill and opens `Cart`, and it is the only cart summary on the tab screens: there is no sticky cart bar. `useTabBarHeight` includes the overhang, so anything floated above the bar clears the button.
 - `ProfileNavigator` — the Profile tab's stack: ProfileMain → EditProfile (tab bar hidden on EditProfile)
 - Settings (`src/components/pages/profile/settings/`) and its NotificationSettings sub-page (`profile/settings/notification-settings/`) are `MainNavigator` screens, like MyOrders, so they cover the tab bar. Account deletion confirms with `ConfirmDialog`, then only toasts: there is no endpoint yet.
+- Saved addresses are `MainNavigator` screens too: `Addresses` (`{ from, toast? }` — opened from the Home header, the Menu bar, the Cart's Change and Profile's Saved Addresses), `AddressForm` (`{ addressId?, start?, picked? }`) and `LocationSearch` (`{ returnTo: 'list' | 'form' }`). The list goes back to its `from` with a `toast` (`useReturnToOrigin`, nested for the tab screens); the form sets `toast` on the screen below it and goes back (`useGoBackWithToast`). Home, Menu and Cart take an optional `toast` param and show it through `useRouteToast` (`src/hooks/use-route-toast.ts`). Search opened from the list `replace`s itself with the form; opened from the form's Change, it `popTo`s back with `{ picked }`, merged, so an edit keeps its `addressId`.
 
 ### State Management
 
 Zustand stores in `src/store/`:
 
-- `auth.store.ts` — session: `isAuthenticated`, `user`, tokens, `profileCompleted`; `setAuth()`, `rehydrate()`, `updateUser()`, `logout()`. Persists to MMKV through `src/lib/storage.ts`.
+- `auth.store.ts` — session: `isAuthenticated`, `user`, tokens, `profileCompleted`; `setAuth()`, `rehydrate()`, `updateUser()`, `logout()`, and `clearSession()` (the device-only sign-out `logout()` ends with; it also clears the query cache). Persists to MMKV through `src/lib/storage.ts`. At load it registers its token handlers with `src/lib/api/session.ts`: the backend's access token lasts **15 minutes** and its refresh token works **once**, so `api-client` renews an expired token with one shared request, retries the original once, and calls `clearSession()` when renewal is refused (a renewal with no response keeps the session). `__tests__/api-client.test.ts` pins this.
 - `cart.store.ts` — cart lines, `addItem(line, quantity?)`, `restoreItem()` (the cart's Undo), `replaceItem()` (Edit), `totalItems()`, `totalAmount()`, `quantityOf()`. A dish added as-is is keyed by its dish id; one customised on the product detail screen gets its own line id (`cartLineId()` in `use-dish-order.ts`) and carries `dishId` + `options` (portion, spice, add-ons, notes).
 - `checkout.store.ts` — the Cart's choices around its lines: `coupon` and the rider tip. Kept out of the screen so a trip back to the menu doesn't reset them; in memory, like the cart.
 - `favourites.store.ts` — hearted dish ids (in memory; the Favourites tab will read it)
 - `profile.store.ts` — device-local avatar choice (`src/constants/avatars.ts`)
 - `notification-settings.store.ts` — which notification topics are on; device-local in MMKV until there is a preferences endpoint, and reset on logout like the avatar. `LOCKED_TOPICS` (order updates) cannot be turned off. `__tests__/notification-settings-store.test.ts` pins it.
+
+Server state is **TanStack Query v5** (`src/lib/query-client.ts`), not a store. Saved addresses are its first user: one `['addresses']` query (`useAddresses`, `useCurrentAddress` in `src/hooks/`), cached in MMKV and used as `initialData` with `initialDataUpdatedAt: 0`, so the Home header and Cart paint at once and refetch straight away. Make-default and delete are optimistic and roll back on failure (a failure toasts through the `MutationCache`, since their screen has usually closed); create and update wait for the server. The cache transforms and mutation options are plain functions in `src/lib/address-mutations.ts`, tested without rendering (`__tests__/address-mutations.test.ts`).
 
 ### Styling
 
@@ -108,7 +113,9 @@ Use the `src/components/ui/` primitives (`Text`, `Button`, `TextField`, `OtpInpu
 
 ### Current State
 
-Auth and profile talk to the real API: `src/lib/api/auth/auth-api.ts` (send/verify/resend OTP, logout) and `src/lib/api/user/user-api.ts` (GET/PATCH `/user/profile`), through the Axios instance in `src/lib/api/api-client.ts`. The planned stack for the rest of the backend integration: TanStack React Query v5 (data sync), Socket.IO Client (real-time orders).
+Auth, profile and saved addresses talk to the real API: `src/lib/api/auth/auth-api.ts` (send/verify/resend OTP, logout), `src/lib/api/user/user-api.ts` (GET/PATCH `/user/profile`), `src/lib/api/address/address-api.ts` (`/user/address`) and `src/lib/api/location/location-api.ts` (`/user/location/*`), through the Axios instance in `src/lib/api/api-client.ts`. The backend's contract for addresses is `D:\JJs\JJs-Backend\docs\frontend-address-delivery-zone-guide.md`. The planned stack for the rest of the backend integration: TanStack React Query v5 (already in, for addresses), Socket.IO Client (real-time orders).
+
+**Saved addresses are real** (`src/components/pages/addresses/`, spec: `docs/superpowers/specs/2026-11-01-addresses-design.md`, design: `docs/design/Addresses.dc.html`). The current address is the server's default; picking one makes it the default, so it applies everywhere. Only the server decides whether the kitchen delivers somewhere (`is_serviceable`, `distance_km`): an address outside the zone can be saved but never chosen, and the Cart's Proceed to Pay is blocked for it. The form validates every field in the app (`src/lib/address-validation.ts`, limits in `src/constants/address-fields.ts`) with limits at or under the server's. **Maps and location:** `react-native-maps` (Google on Android, Apple Maps on iOS) with `userInterfaceStyle="light"` — Google follows the phone's dark mode otherwise; the app's `GOOGLE_MAPS_API_KEY` is for the Maps SDK only, and every lookup (reverse geocode, autocomplete, place details) goes through the backend's `/user/location/*`, never Google directly. GPS is `@react-native-community/geolocation` with Android's own `PermissionsAndroid` (no permissions library); high accuracy times out indoors, so a timeout retries once at low accuracy. With no fix and no saved pin, the map opens on the kitchen (`FALLBACK_CENTER` in `src/constants/map.ts`).
 
 **The home screen is mock-only by design.** Everything it renders comes from `src/data/menu.ts` (125 dishes) and `src/data/restaurant.ts` (hours, rating, ETA, distance). `HomeScreen`'s loading state is a `setTimeout`, not a request. There are no network calls anywhere in `src/components/pages/home/`.
 
@@ -116,7 +123,7 @@ Auth and profile talk to the real API: `src/lib/api/auth/auth-api.ts` (send/veri
 
 **The product detail screen is mock-only too** (`src/components/pages/product-detail/`, design: `Product Detail.dc.html`), opened from Menu rows and the Home hero and rails. Its long-form content — copy, ingredients, rating, reviews, add-ons, pairings — comes from `dishDetailOf()` in `src/data/dish-details.ts`; six dishes are written up in full and the rest fall back to their menu one-liner with no rating. Salad, breads, drinks and desserts take no spice level, add-ons or notes. The gallery pages through `detail.gallery`: the design's three frames (hero, close-up, plated), each filled with the one dish photo until more are shot; an unphotographed dish shows a single cuisine tile with no pager.
 
-**The Cart is mock-only too** (`src/components/pages/cart/`, design: `Cart.dc.html`). Its lines are the real cart store, but fees, the ₹199 delivery minimum, offers (JJ100 / WELCOME15 / FREEDEL), tip presets and the delivery address and ETA (`DELIVERY`) come from `src/data/checkout.ts`. Every order is delivered: there is no takeaway or dine-in. Top to bottom: the delivery card, the lines (their own `LineStepper`, not the shared `QuantityControl`), coupon, tip, bill. `priceCart()` in `use-cart-bill.ts` does the arithmetic (`__tests__/cart-bill.test.ts` pins it): GST on the pre-discount item total, then delivery fee, packaging and tip. A chosen coupon the cart doesn't qualify for stays chosen but unpriced. A fresh cart starts on JJ100 and a ₹20 tip, as the design does. Proceed to Pay and the address Change only toast: there is no payment or address screen yet.
+**The Cart is mock-only too, apart from its address** (`src/components/pages/cart/`, design: `Cart.dc.html`). Its lines are the real cart store and its delivery card shows the real current address (`useCurrentAddress`), but fees, the ₹199 delivery minimum, offers (JJ100 / WELCOME15 / FREEDEL) and tip presets come from `src/data/checkout.ts`, and the ETA from `SERVICE`. Every order is delivered: there is no takeaway or dine-in. Top to bottom: the delivery card, the lines (their own `LineStepper`, not the shared `QuantityControl`), coupon, tip, bill. `priceCart()` in `use-cart-bill.ts` does the arithmetic (`__tests__/cart-bill.test.ts` pins it): GST on the pre-discount item total, then delivery fee, packaging and tip. A chosen coupon the cart doesn't qualify for stays chosen but unpriced. A fresh cart starts on JJ100 and a ₹20 tip, as the design does. Change opens the saved-address list; Proceed to Pay is disabled for an address the kitchen won't deliver to, and otherwise only toasts: there is no payment screen yet.
 
 When the API phase starts, these are the seams:
 
@@ -126,7 +133,7 @@ When the API phase starts, these are the seams:
 | `HomeScreen`'s `isLoading` `setTimeout`                                                   | the `SkeletonRail` it already gates                                                                                               |
 | the `require()` values in `src/data/dish-images.ts`, swapped for API URLs                 | `DISH_IMAGES`' slug keys, and `ImageTile`, which renders either a bundled module or a URL                                         |
 | the body of `src/data/dish-details.ts`                                                    | `dishDetailOf()` and its `DishDetail` shape, `DEFAULT_SPICE`, `PORTION_SERVES`                                                    |
-| the body of `src/data/checkout.ts`; `priceCart()` becomes a display of the server's quote | `CHARGES`, `MIN_DELIVERY_ORDER`, `OFFERS`, `TIP_PRESETS`, `DELIVERY`, and the `CartBill` shape                                    |
+| the body of `src/data/checkout.ts`; `priceCart()` becomes a display of the server's quote | `CHARGES`, `MIN_DELIVERY_ORDER`, `OFFERS`, `TIP_PRESETS`, and the `CartBill` shape (the address is already real)                  |
 
 `priceOf()` in `menu.ts` prices a portion; the product detail screen uses it — preserve it during the swap.
 
