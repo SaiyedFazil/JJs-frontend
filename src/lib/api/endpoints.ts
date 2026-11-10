@@ -15,6 +15,23 @@ export const ENDPOINTS = {
     /** One resource, two verbs: GET reads the profile, PATCH updates it. */
     PROFILE: '/user/profile',
   },
+  /** Saved addresses. The list puts the default first, then the most recently updated. */
+  ADDRESS: {
+    LIST: '/user/address/all-addresses',
+    CREATE: '/user/address',
+    /** PATCH edits (or makes default), DELETE removes. */
+    BY_ID: (id: number) => `/user/address/${id}`,
+  },
+  /**
+   * The backend's Google lookups: the app never calls Google's Geocoding or
+   * Places APIs itself. 30 a minute and 500 a day per customer, all three combined.
+   */
+  LOCATION: {
+    REVERSE_GEOCODE: '/user/location/reverse-geocode',
+    AUTOCOMPLETE: '/user/location/autocomplete',
+    PLACE: (placeId: string) =>
+      `/user/location/place/${encodeURIComponent(placeId)}`,
+  },
   MENU: {
     // CATEGORIES: '/menu/categories',
     // ITEMS: '/menu/items',

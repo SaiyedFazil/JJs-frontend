@@ -2,6 +2,7 @@
  * Global API Response Types
  * Standardized structure for backend responses.
  */
+import type { AddressLabel, LocationSource } from './address.types';
 
 export interface ApiResponse<T> {
   status: boolean;
@@ -46,7 +47,8 @@ export interface AuthResponse extends User {
 }
 
 /**
- * The envelope /user/profile uses.
+ * The envelope /user/profile uses — and /user/address and /user/location too,
+ * which send the same `{ success, message, data }`.
  *
  * Deliberately separate from ApiResponse: the two generations of this API
  * disagree on the flag's name — the auth endpoints send `status`, these send
@@ -71,4 +73,110 @@ export interface UserProfilePayload {
   email: string | null;
   country_code: string;
   phone_number: string;
+}
+
+/**
+ * A saved address exactly as /user/address sends it. `contact` is a Postgres
+ * BIGINT, so it can arrive as a string or a number. Nothing outside
+ * address-api should see this shape — it maps to Address there.
+ */
+export interface AddressPayload {
+  id: number;
+  label: AddressLabel;
+  custom_label: string | null;
+  name: string;
+  country_code: string;
+  contact: string | number;
+  address_line1: string;
+  address_line2: string | null;
+  floor: string | null;
+  building: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  pin_code: number;
+  latitude: number | null;
+  longitude: number | null;
+  formatted_address: string | null;
+  place_id: string | null;
+  location_source: LocationSource;
+  is_default: boolean;
+  is_serviceable: boolean;
+  distance_km: number | null;
+}
+
+/** POST /user/address. Numbers stay numbers; an absent key means "not given". */
+export interface CreateAddressBody {
+  label?: AddressLabel;
+  custom_label?: string;
+  name: string;
+  contact: number;
+  address_line1: string;
+  address_line2?: string;
+  floor?: string;
+  building?: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pin_code: number;
+  latitude: number;
+  longitude: number;
+  formatted_address?: string;
+  place_id?: string;
+  location_source?: LocationSource;
+  is_default?: boolean;
+}
+
+/**
+ * PATCH /user/address/:id. Only editable fields; null clears one. The pin
+ * travels as a pair or not at all — makeDefault sends `is_default` alone.
+ */
+export interface UpdateAddressBody {
+  label?: AddressLabel;
+  custom_label?: string | null;
+  name?: string;
+  contact?: number;
+  address_line1?: string;
+  address_line2?: string | null;
+  floor?: string | null;
+  building?: string | null;
+  landmark?: string | null;
+  city?: string;
+  state?: string;
+  pin_code?: number;
+  latitude?: number;
+  longitude?: number;
+  formatted_address?: string | null;
+  place_id?: string | null;
+  location_source?: LocationSource;
+  is_default?: boolean;
+}
+
+/** The address part of a /user/location lookup. Any part can be null. */
+export interface LookedUpAddressPayload {
+  formatted_address: string | null;
+  place_id: string | null;
+  building: string | null;
+  street: string | null;
+  area: string | null;
+  city: string | null;
+  state: string | null;
+  pin_code: number | null;
+}
+
+/** /user/location/reverse-geocode and /user/location/place/:id. */
+export interface LocationLookupPayload {
+  latitude: number;
+  longitude: number;
+  is_serviceable: boolean;
+  distance_km: number;
+  address: LookedUpAddressPayload | null;
+}
+
+/** One /user/location/autocomplete suggestion. */
+export interface PlaceSuggestionPayload {
+  place_id: string;
+  primary_text: string;
+  secondary_text: string | null;
+  distance_km: number | null;
 }
