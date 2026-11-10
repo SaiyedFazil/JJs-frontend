@@ -8,6 +8,7 @@ import { SettingsScreen } from '@/components/pages/profile/settings/SettingsScre
 import { NotificationSettingsScreen } from '@/components/pages/profile/settings/notification-settings/NotificationSettingsScreen';
 import { AddressesScreen } from '@/components/pages/addresses/AddressesScreen';
 import { AddressFormScreen } from '@/components/pages/addresses/address-form/AddressFormScreen';
+import { LocationSearchScreen } from '@/components/pages/addresses/location-search/LocationSearchScreen';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { MainTabNavigator } from './MainTabNavigator';
 
@@ -32,5 +33,6 @@ export const MainNavigator = () => (
     />
     <Stack.Screen name="Addresses" component={AddressesScreen} />
     <Stack.Screen name="AddressForm" component={AddressFormScreen} />
+    <Stack.Screen name="LocationSearch" component={LocationSearchScreen} />
   </Stack.Navigator>
 );
