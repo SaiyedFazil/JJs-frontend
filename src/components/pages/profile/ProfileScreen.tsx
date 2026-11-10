@@ -196,7 +196,9 @@ export const ProfileScreen = () => {
               tile="bg-tile-sand"
               title="Saved Addresses"
               subtitle="Home, Office & more"
-              onPress={() => showToast('Saved addresses are coming soon')}
+              onPress={() =>
+                navigation.navigate('Addresses', { from: 'profile' })
+              }
             />
             <ProfileRow
               icon={tileIcon(CreditCard, 'text-tile-gold')}
