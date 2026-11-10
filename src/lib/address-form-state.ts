@@ -1,4 +1,5 @@
 import { TEXT_LIMITS, type TextLimitKey } from '@/constants/address-fields';
+import { LOOKUP_MIN_MOVE_M } from '@/constants/map';
 import {
   cleanPhone,
   cleanPinCode,
@@ -49,8 +50,16 @@ export interface AddressFormState {
   /** Fields the customer typed in: lookups never overwrite these. */
   touched: Partial<Record<FormFieldKey, true>>;
   errors: FieldErrors;
-  /** Null until the map has a spot (an add before its first fix). */
+  /**
+   * Null until there is a spot the customer can stand behind: a GPS fix, a
+   * search pick, or the map moved by hand. The fallback centre is only a view,
+   * and an old address without a pin stays unpinned until it is placed.
+   */
   pin: Coordinates | null;
+  /** The opening GPS fix is still on its way. */
+  awaitingFix: boolean;
+  /** The map is moving under the customer's finger: Save waits for it to settle. */
+  dragging: boolean;
   locationSource: LocationSource;
   /** Android gave only an approximate position. */
   approximate: boolean;
@@ -75,6 +84,12 @@ export type AddressFormAction =
     }
   /** The customer moved the map and it settled. */
   | { type: 'mapMoved'; at: Coordinates }
+  /** A drag began; its settle ends it ('mapMoved'), or 'dragEnded' if it went nowhere new. */
+  | { type: 'dragStarted' }
+  | { type: 'dragEnded' }
+  /** The silent opening GPS fix began, or gave up without one. */
+  | { type: 'locatingStarted' }
+  | { type: 'locatingEnded' }
   | { type: 'lookupStarted'; at: Coordinates }
   | { type: 'lookupSucceeded'; lookup: LocationLookup }
   | { type: 'lookupFailed'; at: Coordinates; message: string }
@@ -84,6 +99,8 @@ export type AddressFormAction =
 
 export type AreaCardState =
   | { kind: 'locating' }
+  /** No pin yet and no fix coming: the customer places it. */
+  | { kind: 'unset' }
   | { kind: 'failed'; message: string }
   | { kind: 'unnamed' }
   | { kind: 'place'; title: string; subtitle: string };
@@ -136,6 +153,8 @@ export const initialFormState = ({
     touched: {},
     errors: {},
     pin: null,
+    awaitingFix: false,
+    dragging: false,
     locationSource: 'map',
     approximate: false,
     lookup: { status: 'idle' },
@@ -196,6 +215,22 @@ const recheck = (
 const cut = (field: TextLimitKey, value: string) =>
   value.slice(0, TEXT_LIMITS[field].max);
 
+/**
+ * What an untouched building or area becomes after a lookup: the lookup's
+ * value; or, when it has none, empty — except an edit's saved value, which a
+ * lookup with nothing to offer never wipes.
+ */
+const followLookup = (
+  state: AddressFormState,
+  field: 'building' | 'area',
+  found: string,
+): string => {
+  if (found) return cut(field, found);
+  const current = state.values[field];
+  const isSaved = current !== '' && current === state.saved[field];
+  return isSaved ? current : '';
+};
+
 /** A lookup's answer, applied: untouched fields follow it, typed ones stay. */
 const applyLookup = (
   state: AddressFormState,
@@ -208,10 +243,11 @@ const applyLookup = (
   if (found?.state) values.state = cut('state', found.state);
   if (found?.pinCode) values.pinCode = found.pinCode;
   if (!state.touched.building) {
-    values.building = cut('building', found?.building ?? '');
+    values.building = followLookup(state, 'building', found?.building ?? '');
   }
   if (!state.touched.area) {
-    values.area = cut(
+    values.area = followLookup(
+      state,
       'area',
       [found?.street, found?.area].filter(Boolean).join(', '),
     );
@@ -229,6 +265,32 @@ const applyLookup = (
 const isLoadingAt = (state: AddressFormState, at: Coordinates) =>
   state.lookup.status === 'loading' &&
   metersBetween(state.lookup.at, at) < SAME_SPOT_M;
+
+/** The spot the current lookup is about (asked, answered or failed), if any. */
+export const lookupSpot = (state: AddressFormState): Coordinates | null => {
+  switch (state.lookup.status) {
+    case 'loading':
+    case 'failed':
+      return state.lookup.at;
+    case 'done':
+      return state.lookup.lookup.coordinates;
+    default:
+      return null;
+  }
+};
+
+/**
+ * Whether the map has settled far enough from the current lookup's spot to
+ * need a new one. The hook asks the same question before it sends a request,
+ * so the two never disagree.
+ */
+export const needsLookupAt = (
+  state: AddressFormState,
+  at: Coordinates,
+): boolean => {
+  const spot = lookupSpot(state);
+  return !spot || metersBetween(spot, at) >= LOOKUP_MIN_MOVE_M;
+};
 
 export const addressFormReducer = (
   state: AddressFormState,
@@ -271,18 +333,36 @@ export const addressFormReducer = (
       return {
         ...state,
         pin: action.at,
+        awaitingFix: false,
+        dragging: false,
         locationSource: action.source,
         approximate: action.approximate ?? false,
         placeName: null,
       };
     case 'mapMoved':
+      // A settle far from the current lookup puts it on hold here at once:
+      // the old spot's late answer is then ignored, and Save waits for the
+      // new one, through the 400 ms before its request is sent.
       return {
         ...state,
         pin: action.at,
+        awaitingFix: false,
+        dragging: false,
         locationSource: 'map',
         approximate: false,
         placeName: null,
+        lookup: needsLookupAt(state, action.at)
+          ? { status: 'loading', at: action.at }
+          : state.lookup,
       };
+    case 'dragStarted':
+      return { ...state, dragging: true };
+    case 'dragEnded':
+      return { ...state, dragging: false };
+    case 'locatingStarted':
+      return { ...state, awaitingFix: true };
+    case 'locatingEnded':
+      return { ...state, awaitingFix: false };
     case 'lookupStarted':
       return { ...state, lookup: { status: 'loading', at: action.at } };
     case 'lookupSucceeded':
@@ -305,6 +385,8 @@ export const addressFormReducer = (
         {
           ...state,
           pin: action.place.lookup.coordinates,
+          awaitingFix: false,
+          dragging: false,
           locationSource: 'manual',
           approximate: false,
           placeName: action.place.name,
@@ -346,7 +428,10 @@ const firstPart = (formatted: string | null | undefined) =>
 /** What the card under the map says about the pinned spot. */
 export const areaCard = (state: AddressFormState): AreaCardState => {
   const { lookup, values } = state;
-  if (!state.pin || lookup.status === 'loading') return { kind: 'locating' };
+  if (state.awaitingFix || lookup.status === 'loading') {
+    return { kind: 'locating' };
+  }
+  if (!state.pin) return { kind: 'unset' };
   if (lookup.status === 'failed')
     return { kind: 'failed', message: lookup.message };
   if (lookup.status === 'done' && !lookup.lookup.address)
@@ -372,9 +457,12 @@ export const areaCard = (state: AddressFormState): AreaCardState => {
   return { kind: 'place', title, subtitle };
 };
 
-/** A pin, and no lookup still running. The lookup itself is optional. */
+/**
+ * A pin the customer stands behind, the map at rest, and no lookup pending.
+ * The lookup itself is optional: a failed one still lets them save.
+ */
 export const canSave = (state: AddressFormState): boolean =>
-  state.pin !== null && state.lookup.status !== 'loading';
+  state.pin !== null && !state.dragging && state.lookup.status !== 'loading';
 
 export const firstErrorField = (errors: FieldErrors): FormFieldKey | null =>
   FIELD_ORDER.find(field => errors[field]) ?? null;

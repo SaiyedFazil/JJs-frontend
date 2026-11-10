@@ -1,6 +1,8 @@
 import {
   PHONE_DIGITS,
+  PHONE_INPUT_MAX,
   PIN_CODE_DIGITS,
+  PIN_CODE_INPUT_MAX,
   TEXT_LIMITS,
   type TextLimitKey,
 } from '@/constants/address-fields';
@@ -89,6 +91,20 @@ export const inputLimit = (
     Math.max(TEXT_LIMITS[field].max, saved?.length ?? 0),
     TEXT_LIMITS[field].server,
   );
+
+/**
+ * Any input's maxLength. Phone and PIN take a formatted paste whole — an
+ * input cuts a paste to maxLength before onChangeText — and clean-up keeps
+ * their digits; every other field is its text limit.
+ */
+export const inputMaxLength = (
+  field: FormFieldKey,
+  saved?: string | null,
+): number => {
+  if (field === 'receiverPhone') return PHONE_INPUT_MAX;
+  if (field === 'pinCode') return PIN_CODE_INPUT_MAX;
+  return inputLimit(field, saved);
+};
 
 const isRequired = (
   field: FormFieldKey,

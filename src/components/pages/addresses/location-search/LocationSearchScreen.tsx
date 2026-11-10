@@ -210,7 +210,11 @@ export const LocationSearchScreen = () => {
 
       {fromList ? (
         <View className="px-4 pt-3.5">
-          <AddressActionRow variant="location" onPress={location.start} />
+          <AddressActionRow
+            variant="location"
+            onPress={location.start}
+            isBusy={location.isLocating}
+          />
         </View>
       ) : null}
 

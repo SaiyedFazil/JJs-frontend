@@ -95,9 +95,14 @@ export const AddressesScreen = () => {
   // "Address saved" / "Address updated" arrive from the form.
   useRouteToast(showToast);
 
-  // Keep the tapped card through a refetch, while it is still deliverable.
+  // A tapped card survives a refetch while it is still deliverable; an
+  // untapped one is only the preselection, so it follows the default (a new
+  // address saved on the form becomes the default, and this list must show it).
+  const wasTapped = useRef(false);
   useEffect(() => {
-    if (list) setChosenId(current => reconcileChoice(current, list));
+    if (list) {
+      setChosenId(current => reconcileChoice(current, list, wasTapped.current));
+    }
   }, [list]);
 
   const location = useLocationFlow({
@@ -115,6 +120,7 @@ export const AddressesScreen = () => {
   const handleCardPress = (address: Address) => {
     const status = deliveryStatusOf(address);
     if (status === 'deliverable') {
+      wasTapped.current = true;
       setChosenId(address.id);
     } else if (status === 'out-of-zone') {
       showToast(`We don't deliver to ${addressTitle(address)} yet`);
@@ -266,7 +272,11 @@ export const AddressesScreen = () => {
         contentContainerStyle={styles.content}
       >
         <View className="gap-2.5 mb-4.5">
-          <AddressActionRow variant="location" onPress={location.start} />
+          <AddressActionRow
+            variant="location"
+            onPress={location.start}
+            isBusy={location.isLocating}
+          />
           <AddressActionRow variant="add" onPress={addNew} />
         </View>
         {content}

@@ -35,6 +35,7 @@ import {
   canSave,
   firstErrorField,
   initialFormState,
+  needsLookupAt,
   toAddressFields,
   visibleFields,
   type Owner,
@@ -119,7 +120,6 @@ export const useAddressForm = ({
   // ── Lookups ────────────────────────────────────────────────────────────────
   const controller = useRef<AbortController | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastLookupAt = useRef<Coordinates | null>(null);
   /** The app's own last move: its settle is not a customer drag. */
   const expectedSettle = useRef<Coordinates | null>(null);
   /** The customer has placed the pin themselves: a late GPS fix must not move it. */
@@ -129,7 +129,6 @@ export const useAddressForm = ({
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
-    lastLookupAt.current = at;
     dispatch({ type: 'lookupStarted', at });
     locationApi.reverseGeocode(at, request.signal).then(
       lookup => {
@@ -148,13 +147,19 @@ export const useAddressForm = ({
     );
   }, []);
 
+  /**
+   * Sends the settled spot's request once the map has been still for a
+   * moment — if the reducer is still waiting on that spot (it put the lookup
+   * on hold there when the map settled), so the two never disagree.
+   */
   const scheduleLookup = useCallback(
     (at: Coordinates) => {
       if (settleTimer.current) clearTimeout(settleTimer.current);
       settleTimer.current = setTimeout(() => {
-        const last = lastLookupAt.current;
-        if (last && metersBetween(last, at) < LOOKUP_MIN_MOVE_M) return;
-        runLookup(at);
+        const { lookup } = stateRef.current;
+        if (lookup.status === 'loading' && metersBetween(lookup.at, at) < 1) {
+          runLookup(at);
+        }
       }, LOOKUP_SETTLE_MS);
     },
     [runLookup],
@@ -171,9 +176,11 @@ export const useAddressForm = ({
     [initialCenter],
   );
 
-  /** The app places the pin (a fix, the fallback centre) and looks it up. */
+  /** The app places the pin at a real position (a GPS fix) and looks it up. */
   const place = useCallback(
     (at: Coordinates, source: LocationSource, approximate = false) => {
+      // A drag's lookup still waiting to be sent would otherwise land last.
+      if (settleTimer.current) clearTimeout(settleTimer.current);
       moveTo(at);
       dispatch({ type: 'pinPlaced', at, source, approximate });
       runLookup(at);
@@ -181,8 +188,14 @@ export const useAddressForm = ({
     [moveTo, runLookup],
   );
 
-  // Where the map opens. An edit with a pin does nothing — no automatic
-  // lookup, so the saved building and area aren't replaced.
+  // Where the map opens.
+  // - An edit with a pin: nothing — no automatic lookup, so the saved
+  //   building and area aren't replaced.
+  // - "Enter address manually": the fallback centre, as a view only. There is
+  //   no pin until the customer moves the map, taps Locate me, or searches.
+  // - Otherwise a silent GPS fix. An add pins it (it's where they are); an old
+  //   address with no pin only moves the view there, since the customer may
+  //   be somewhere else — they settle the pin themselves before saving.
   useEffect(() => {
     if (params?.picked || address?.coordinates) return;
     const start = params?.start ?? { kind: 'device' };
@@ -190,23 +203,25 @@ export const useAddressForm = ({
       place(start.at, 'gps', start.approximate);
       return;
     }
-    if (start.kind === 'fallback') {
-      place(FALLBACK_CENTER, 'map');
-      return;
-    }
+    if (start.kind === 'fallback') return;
+
+    const pinsTheFix = !address;
     let cancelled = false;
-    device.locate().then(
-      outcome => {
-        if (cancelled || pinTaken.current) return;
-        if (outcome.kind === 'fix') {
-          place(outcome.fix.at, 'gps', outcome.fix.approximate);
-        } else {
-          place(FALLBACK_CENTER, 'map');
+    dispatch({ type: 'locatingStarted' });
+    const settle = (fix: { at: Coordinates; approximate: boolean } | null) => {
+      if (cancelled) return;
+      if (fix && !pinTaken.current) {
+        if (pinsTheFix) {
+          place(fix.at, 'gps', fix.approximate);
+          return;
         }
-      },
-      () => {
-        if (!cancelled && !pinTaken.current) place(FALLBACK_CENTER, 'map');
-      },
+        moveTo(fix.at);
+      }
+      dispatch({ type: 'locatingEnded' });
+    };
+    device.locate().then(
+      outcome => settle(outcome.kind === 'fix' ? outcome.fix : null),
+      () => settle(null),
     );
     return () => {
       cancelled = true;
@@ -222,7 +237,6 @@ export const useAddressForm = ({
     pinTaken.current = true;
     controller.current?.abort();
     if (settleTimer.current) clearTimeout(settleTimer.current);
-    lastLookupAt.current = picked.lookup.coordinates;
     moveTo(picked.lookup.coordinates);
     dispatch({ type: 'placePicked', place: picked });
     navigation.setParams({ picked: undefined });
@@ -236,17 +250,34 @@ export const useAddressForm = ({
     [],
   );
 
+  /** A drag began: Save waits, and a late GPS fix must not move the map. */
+  const onDragStart = useCallback(() => {
+    pinTaken.current = true;
+    if (!stateRef.current.dragging) dispatch({ type: 'dragStarted' });
+  }, []);
+
   const onMapSettled = useCallback(
     (center: Coordinates, isGesture: boolean) => {
+      const endDrag = () => {
+        if (stateRef.current.dragging) dispatch({ type: 'dragEnded' });
+      };
       const expected = expectedSettle.current;
       if (expected && metersBetween(center, expected) < LOOKUP_MIN_MOVE_M) {
         expectedSettle.current = null;
+        endDrag();
         return;
       }
-      if (!isGesture) return;
+      if (!isGesture) {
+        endDrag();
+        return;
+      }
       pinTaken.current = true;
+      if (needsLookupAt(stateRef.current, center)) {
+        // The old spot's request is stale the moment the map settles here.
+        controller.current?.abort();
+        scheduleLookup(center);
+      }
       dispatch({ type: 'mapMoved', at: center });
-      scheduleLookup(center);
     },
     [scheduleLookup],
   );
@@ -374,6 +405,7 @@ export const useAddressForm = ({
     setLabel,
     toggleContact,
     onMapSettled,
+    onDragStart,
     retryLookup,
     locateFlow,
     save,

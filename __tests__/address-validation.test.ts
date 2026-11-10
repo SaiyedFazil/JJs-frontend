@@ -3,6 +3,7 @@ import {
   cleanPinCode,
   cleanText,
   inputLimit,
+  inputMaxLength,
   validateAddressForm,
   validateField,
   type AddressFormValues,
@@ -154,6 +155,23 @@ describe('clean-up', () => {
 
   it('keeps a PIN code to its six digits', () => {
     expect(cleanPinCode('380 009')).toBe('380009');
+  });
+});
+
+describe('inputMaxLength', () => {
+  it('leaves room to paste a formatted phone number or PIN', () => {
+    // The input cuts a paste to maxLength before clean-up ever sees it, so
+    // "+91 98200 43310" (15) and "380 009" (7) must fit whole.
+    expect(inputMaxLength('receiverPhone')).toBeGreaterThanOrEqual(
+      '+91 98200 43310'.length,
+    );
+    expect(inputMaxLength('pinCode')).toBeGreaterThanOrEqual('380 009'.length);
+  });
+
+  it('is the text limit for every other field', () => {
+    expect(inputMaxLength('flat')).toBe(100);
+    expect(inputMaxLength('flat', 'x'.repeat(140))).toBe(140);
+    expect(inputMaxLength('customLabel')).toBe(30);
   });
 });
 

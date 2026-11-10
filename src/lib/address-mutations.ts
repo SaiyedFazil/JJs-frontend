@@ -4,7 +4,11 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { addressApi } from '@/lib/api/address/address-api';
-import { getCachedAddresses, setCachedAddresses } from '@/lib/storage';
+import {
+  getCachedAddresses,
+  sessionEpoch,
+  setCachedAddresses,
+} from '@/lib/storage';
 import type { Address, AddressPatch, NewAddress } from '@/types/address.types';
 
 /**
@@ -18,12 +22,23 @@ export const ADDRESSES_KEY = ['addresses'] as const;
 /** What an optimistic mutation snapshots, to put back if the server says no. */
 export interface ListSnapshot {
   previous: Address[] | undefined;
+  /** The session it started in: after a sign-out, nothing is put back. */
+  epoch: number;
 }
 
-/** Fetches the list and keeps a copy for the next launch's first paint. */
+/** The session a save started in. */
+export interface SessionContext {
+  epoch: number;
+}
+
+/**
+ * Fetches the list and keeps a copy for the next launch's first paint —
+ * unless the customer signed out while it was on its way.
+ */
 export const fetchAddresses = async (): Promise<Address[]> => {
+  const started = sessionEpoch();
   const list = await addressApi.list();
-  setCachedAddresses(list);
+  if (sessionEpoch() === started) setCachedAddresses(list);
   return list;
 };
 
@@ -81,18 +96,19 @@ export const withSaved = (list: Address[], saved: Address): Address[] => {
 const optimistic =
   (client: QueryClient, change: (list: Address[], id: number) => Address[]) =>
   async (id: number): Promise<ListSnapshot> => {
+    const epoch = sessionEpoch();
     await client.cancelQueries({ queryKey: ADDRESSES_KEY });
     const previous = client.getQueryData<Address[]>(ADDRESSES_KEY);
     if (previous) {
       client.setQueryData<Address[]>(ADDRESSES_KEY, change(previous, id));
     }
-    return { previous };
+    return { previous, epoch };
   };
 
 const rollback =
   (client: QueryClient) =>
   (_error: unknown, _id: number, snapshot: ListSnapshot | undefined) => {
-    if (snapshot?.previous) {
+    if (snapshot?.previous && sessionEpoch() === snapshot.epoch) {
       client.setQueryData(ADDRESSES_KEY, snapshot.previous);
     }
   };
@@ -122,16 +138,31 @@ export const removeAddressOptions = (
   meta: { errorTitle: "Couldn't delete the address" },
 });
 
-/** Not optimistic: the form waits, so it can show the server's field errors. */
-const writeSaved = (client: QueryClient) => (saved: Address) =>
-  client.setQueryData<Address[]>(ADDRESSES_KEY, list =>
-    withSaved(list ?? [], saved),
-  );
+/** Notes the session a save starts in. */
+const startSession = (): SessionContext => ({ epoch: sessionEpoch() });
+
+/**
+ * Not optimistic: the form waits, so it can show the server's field errors.
+ * A save that lands after sign-out isn't written into the next customer's list.
+ */
+const writeSaved =
+  (client: QueryClient) =>
+  (
+    saved: Address,
+    _variables: unknown,
+    context: SessionContext | undefined,
+  ) => {
+    if (context && sessionEpoch() !== context.epoch) return;
+    client.setQueryData<Address[]>(ADDRESSES_KEY, list =>
+      withSaved(list ?? [], saved),
+    );
+  };
 
 export const createAddressOptions = (
   client: QueryClient,
-): MutationOptions<Address, unknown, NewAddress> => ({
+): MutationOptions<Address, unknown, NewAddress, SessionContext> => ({
   mutationFn: address => addressApi.create(address),
+  onMutate: startSession,
   onSuccess: writeSaved(client),
   // Also after a failure with no response: the server may have saved it.
   onSettled: refetch(client),
@@ -139,8 +170,14 @@ export const createAddressOptions = (
 
 export const updateAddressOptions = (
   client: QueryClient,
-): MutationOptions<Address, unknown, { id: number; patch: AddressPatch }> => ({
+): MutationOptions<
+  Address,
+  unknown,
+  { id: number; patch: AddressPatch },
+  SessionContext
+> => ({
   mutationFn: ({ id, patch }) => addressApi.update(id, patch),
+  onMutate: startSession,
   onSuccess: writeSaved(client),
   onSettled: refetch(client),
 });

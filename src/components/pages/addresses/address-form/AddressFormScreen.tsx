@@ -19,14 +19,9 @@ import {
   TextField,
   type TextFieldProps,
 } from '@/components/ui';
-import {
-  PHONE_DIGITS,
-  PIN_CODE_DIGITS,
-  TEXT_LIMITS,
-  type TextLimitKey,
-} from '@/constants/address-fields';
+import { TEXT_LIMITS } from '@/constants/address-fields';
 import { useAddresses } from '@/hooks/use-addresses';
-import { inputLimit } from '@/lib/address-validation';
+import { inputMaxLength } from '@/lib/address-validation';
 import type { Address, FormFieldKey } from '@/types/address.types';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { LocationPermissionSheet } from '../components/LocationPermissionSheet';
@@ -96,12 +91,6 @@ const FIELDS: Record<
   },
 };
 
-const maxLengthOf = (field: FormFieldKey, saved?: string) => {
-  if (field === 'pinCode') return PIN_CODE_DIGITS;
-  if (field === 'receiverPhone') return PHONE_DIGITS;
-  return inputLimit(field as TextLimitKey, saved);
-};
-
 /**
  * Add or edit an address (spec section 2; design: Addresses.dc.html, the
  * add/edit screen): the map with its fixed pin across the top, and the form
@@ -128,7 +117,7 @@ const AddressForm = ({
       keyboardType={FIELDS[key].keyboardType}
       autoCapitalize={FIELDS[key].autoCapitalize ?? 'sentences'}
       autoCorrect={FIELDS[key].autoCorrect}
-      maxLength={maxLengthOf(key, state.saved[key])}
+      maxLength={inputMaxLength(key, state.saved[key])}
       returnKeyType="next"
       value={state.values[key]}
       onChangeText={value => form.setField(key, value)}
@@ -144,6 +133,8 @@ const AddressForm = ({
         ref={form.mapRef}
         initialCenter={form.initialCenter}
         onSettled={form.onMapSettled}
+        onDragStart={form.onDragStart}
+        isLocating={form.locateFlow.isLocating}
         onLocateMe={form.locateFlow.start}
         onBack={navigation.goBack}
       />
@@ -211,7 +202,7 @@ const AddressForm = ({
                 prefix="+91"
                 keyboardType="number-pad"
                 autoCorrect={false}
-                maxLength={PHONE_DIGITS}
+                maxLength={inputMaxLength('receiverPhone')}
                 value={state.values.receiverPhone}
                 onChangeText={value => form.setField('receiverPhone', value)}
                 onBlur={() => form.blurField('receiverPhone')}

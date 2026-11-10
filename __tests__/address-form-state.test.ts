@@ -10,7 +10,13 @@ import {
   type AddressFormState,
 } from '../src/lib/address-form-state';
 import { metersBetween } from '../src/lib/geo';
-import { home, lookupAt, moms, owner } from '../test-utils/address-fixtures';
+import {
+  home,
+  lookupAt,
+  moms,
+  owner,
+  unpinned,
+} from '../test-utils/address-fixtures';
 
 const A = { latitude: 23.0365, longitude: 72.5611 };
 const B = { latitude: 23.0469, longitude: 72.5089 };
@@ -249,9 +255,21 @@ describe('visibleFields', () => {
 });
 
 describe('areaCard', () => {
-  it('is locating with no pin yet, or while a lookup runs', () => {
-    expect(areaCard(fresh())).toEqual({ kind: 'locating' });
+  it('is locating while a fix is coming, or while a lookup runs', () => {
+    expect(areaCard(run(fresh(), { type: 'locatingStarted' }))).toEqual({
+      kind: 'locating',
+    });
     expect(areaCard(lookingUpA())).toEqual({ kind: 'locating' });
+  });
+
+  it('asks the customer to place the pin when there is no fix', () => {
+    expect(areaCard(fresh())).toEqual({ kind: 'unset' });
+    const gaveUp = run(
+      fresh(),
+      { type: 'locatingStarted' },
+      { type: 'locatingEnded' },
+    );
+    expect(areaCard(gaveUp)).toEqual({ kind: 'unset' });
   });
 
   it("shows a failed lookup's message", () => {
@@ -307,6 +325,70 @@ describe('canSave', () => {
   it('waits for a pin, and for a running lookup', () => {
     expect(canSave(fresh())).toBe(false);
     expect(canSave(lookingUpA())).toBe(false);
+  });
+
+  it('is off while the map is being dragged', () => {
+    const settled = run(lookingUpA(), {
+      type: 'lookupSucceeded',
+      lookup: lookupAt(A),
+    });
+    const dragging = run(settled, { type: 'dragStarted' });
+    expect(canSave(dragging)).toBe(false);
+    expect(canSave(run(dragging, { type: 'dragEnded' }))).toBe(true);
+  });
+});
+
+describe('the map settling somewhere new', () => {
+  const settledAtA = () =>
+    run(lookingUpA(), { type: 'lookupSucceeded', lookup: lookupAt(A) });
+
+  it('puts the lookup on hold at the new spot at once', () => {
+    const moved = run(lookingUpA(), { type: 'mapMoved', at: B });
+    expect(moved.lookup).toEqual({ status: 'loading', at: B });
+    expect(canSave(moved)).toBe(false);
+
+    // The old spot's answer, arriving during the 400 ms wait, is ignored.
+    const late = run(moved, { type: 'lookupSucceeded', lookup: lookupAt(A) });
+    expect(late).toEqual(moved);
+  });
+
+  it('keeps the last answer for a nudge under 10 m', () => {
+    const nudged = run(settledAtA(), {
+      type: 'mapMoved',
+      at: { latitude: A.latitude + 0.00004, longitude: A.longitude },
+    });
+    expect(nudged.lookup.status).toBe('done');
+    expect(canSave(nudged)).toBe(true);
+  });
+
+  it("never blanks an edit's saved building and area", () => {
+    const edit = initialFormState({ address: home, owner });
+    const state = run(
+      edit,
+      { type: 'mapMoved', at: B },
+      {
+        type: 'lookupSucceeded',
+        lookup: lookupAt(B, { building: null, street: null, area: null }),
+      },
+    );
+    expect(state.values.building).toBe('Maison Residency');
+    expect(state.values.area).toBe('Navrangpura');
+  });
+});
+
+describe('an address with no pin yet', () => {
+  it('cannot be saved until the customer places the pin', () => {
+    const edit = initialFormState({ address: unpinned, owner });
+    expect(edit.pin).toBeNull();
+    expect(canSave(edit)).toBe(false);
+    expect(areaCard(edit)).toEqual({ kind: 'unset' });
+
+    const placed = run(
+      edit,
+      { type: 'mapMoved', at: A },
+      { type: 'lookupSucceeded', lookup: lookupAt(A) },
+    );
+    expect(canSave(placed)).toBe(true);
   });
 });
 

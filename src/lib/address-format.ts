@@ -105,7 +105,10 @@ export const preselectedId = (list: Address[]): number | null => {
 export const reconcileChoice = (
   chosenId: number | null,
   list: Address[],
+  /** False while the card is only the preselection: it then follows the default. */
+  wasTapped = true,
 ): number | null => {
+  if (!wasTapped) return preselectedId(list);
   const chosen = list.find(a => a.id === chosenId);
   return chosen && deliveryStatusOf(chosen) === 'deliverable'
     ? chosen.id

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useAppToast } from '@/hooks/use-app-toast';
 import {
   useDeviceLocation,
@@ -10,6 +10,8 @@ import type { SheetVariant } from '../components/LocationPermissionSheet';
 export interface LocationFlow {
   /** Find the device: at once if allowed, otherwise through the sheet. */
   start: () => void;
+  /** A fix is being found (the sheet's own Allow shows its spinner there). */
+  isLocating: boolean;
   /** Props for LocationPermissionSheet while it is open, else null. */
   sheet: {
     variant: SheetVariant;
@@ -75,8 +77,29 @@ export const useLocationFlow = ({
     [close, couldNotLocate, onFix],
   );
 
+  // A fix can take ten seconds indoors (high accuracy times out first): the
+  // trigger shows a spinner meanwhile, and a second tap is ignored.
+  const [isLocating, setLocating] = useState(false);
+  const locating = useRef(false);
+
   const start = useCallback(() => {
-    device.locate().then(settle, couldNotLocate);
+    if (locating.current) return;
+    locating.current = true;
+    setLocating(true);
+    const done = () => {
+      locating.current = false;
+      setLocating(false);
+    };
+    device.locate().then(
+      outcome => {
+        done();
+        settle(outcome);
+      },
+      () => {
+        done();
+        couldNotLocate();
+      },
+    );
   }, [couldNotLocate, device, settle]);
 
   const sheet = useMemo(() => {
@@ -107,5 +130,5 @@ export const useLocationFlow = ({
     };
   }, [close, couldNotLocate, device, isBusy, onManual, settle, variant]);
 
-  return { start, sheet };
+  return { start, isLocating, sheet };
 };

@@ -16,10 +16,13 @@ jest.mock('../src/lib/api/address/address-api', () => ({
 const mockCache = {
   getCachedAddresses: jest.fn(),
   setCachedAddresses: jest.fn(),
+  /** Bumped by every sign-out (clearAuthData). */
+  epoch: 0,
 };
 jest.mock('../src/lib/storage', () => ({
   getCachedAddresses: () => mockCache.getCachedAddresses(),
   setCachedAddresses: (list: unknown) => mockCache.setCachedAddresses(list),
+  sessionEpoch: () => mockCache.epoch,
 }));
 
 import { MutationObserver, QueryClient } from '@tanstack/react-query';
@@ -159,6 +162,55 @@ describe('create', () => {
     const next = client.getQueryData<Address[]>(ADDRESSES_KEY);
     expect(ids(next)).toEqual([2, 1]);
     expect(defaults(next)).toEqual([2]);
+  });
+});
+
+describe('after sign-out', () => {
+  it('does not cache a list that arrives after the customer signed out', async () => {
+    const call = deferred<Address[]>();
+    mockApi.list.mockReturnValue(call.promise);
+
+    const fetching = fetchAddresses();
+    mockCache.epoch += 1; // signed out while the request was in flight
+    call.resolve([home]);
+    await fetching;
+
+    expect(mockCache.setCachedAddresses).not.toHaveBeenCalled();
+  });
+
+  it('does not put a rolled-back list back after sign-out', async () => {
+    client.setQueryData(ADDRESSES_KEY, [home, office]);
+    const call = deferred<Address>();
+    mockApi.makeDefault.mockReturnValue(call.promise);
+
+    new MutationObserver(client, makeDefaultOptions(client))
+      .mutate(2)
+      .catch(() => {});
+    await flush();
+
+    client.clear();
+    mockCache.epoch += 1;
+    call.reject(new Error('offline'));
+    await flush();
+
+    expect(client.getQueryData(ADDRESSES_KEY)).toBeUndefined();
+  });
+
+  it("does not write a saved address into the next customer's list", async () => {
+    const call = deferred<Address>();
+    mockApi.create.mockReturnValue(call.promise);
+
+    const saving = new MutationObserver(
+      client,
+      createAddressOptions(client),
+    ).mutate({} as never);
+    await flush();
+    client.clear();
+    mockCache.epoch += 1;
+    call.resolve(office);
+    await saving;
+
+    expect(client.getQueryData(ADDRESSES_KEY)).toBeUndefined();
   });
 });
 

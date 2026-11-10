@@ -193,6 +193,16 @@ describe('reconcileChoice', () => {
   it('starts from the preselection', () => {
     expect(reconcileChoice(null, [home, office])).toBe(1);
   });
+
+  it('follows the default when the customer has not tapped a card', () => {
+    // A new Office became the default (for example, just saved on the form).
+    const moved = [
+      { ...office, isDefault: true },
+      { ...home, isDefault: false },
+    ];
+    expect(reconcileChoice(1, moved, false)).toBe(2);
+    expect(reconcileChoice(1, moved, true)).toBe(1);
+  });
 });
 
 describe('homeHeaderCopy', () => {

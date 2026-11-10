@@ -117,12 +117,22 @@ export const getCachedAddresses = (): Address[] | undefined => {
 export const setCachedAddresses = (list: Address[]): void =>
   storage.set(StorageKeys.ADDRESSES, JSON.stringify(list));
 
+/**
+ * Counts sign-outs on this device. Work that started under one session (a
+ * list refetch, an optimistic rollback, a save) checks it before writing, so
+ * an answer that lands after sign-out can't put the previous customer's
+ * addresses back for the next one.
+ */
+let epoch = 0;
+export const sessionEpoch = (): number => epoch;
+
 // ── Session management ────────────────────────────────────────────────────────
 /**
  * Atomically wipe ALL auth data from persistent storage.
  * Called on logout so no personal information lingers on-device.
  */
 export const clearAuthData = (): void => {
+  epoch += 1;
   storage.remove(StorageKeys.ACCESS_TOKEN);
   storage.remove(StorageKeys.REFRESH_TOKEN);
   storage.remove(StorageKeys.USER_PROFILE);

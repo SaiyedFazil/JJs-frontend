@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
+import { Spinner } from 'heroui-native';
 import { ChevronRight, LocateFixed, Plus } from 'lucide-react-native';
 import { Icon, Text } from '@/components/ui';
 
@@ -11,9 +12,12 @@ import { Icon, Text } from '@/components/ui';
 export const AddressActionRow = ({
   variant,
   onPress,
+  isBusy = false,
 }: {
   variant: 'location' | 'add';
   onPress: () => void;
+  /** Finding the device: a spinner replaces the chevron, and taps wait. */
+  isBusy?: boolean;
 }) => {
   const isLocation = variant === 'location';
   const title = isLocation ? 'Use current location' : 'Add new address';
@@ -21,9 +25,11 @@ export const AddressActionRow = ({
   return (
     <TouchableOpacity
       onPress={onPress}
+      disabled={isBusy}
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityState={{ busy: isBusy }}
       className={`flex-row items-center gap-3 rounded-lg bg-surface px-4 py-3.5 ${
         isLocation
           ? 'border border-card-hairline'
@@ -63,7 +69,9 @@ export const AddressActionRow = ({
         </Text>
       </View>
 
-      {isLocation ? (
+      {isBusy ? (
+        <Spinner size="sm" />
+      ) : isLocation ? (
         <Icon
           icon={ChevronRight}
           className="text-chevron"

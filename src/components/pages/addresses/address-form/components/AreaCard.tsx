@@ -56,6 +56,10 @@ export const AreaCard = ({
           <Text variant="fine" tone="ink-soft" weight="600">
             We couldn't name this spot, add the details below
           </Text>
+        ) : card.kind === 'unset' ? (
+          <Text variant="fine" tone="ink-soft" weight="600">
+            Move the map to your spot, or tap Locate me
+          </Text>
         ) : (
           <>
             <Text variant="fine" weight="800" numberOfLines={2}>

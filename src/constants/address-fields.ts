@@ -26,6 +26,14 @@ export const PHONE_DIGITS = 10;
 
 export const PIN_CODE_DIGITS = 6;
 
+/**
+ * What the phone and PIN inputs accept before clean-up: an input cuts a paste
+ * to its maxLength first, so these leave room for "+91 98200 43310" and
+ * "380 009". Clean-up then keeps 10 and 6 digits.
+ */
+export const PHONE_INPUT_MAX = 16;
+export const PIN_CODE_INPUT_MAX = 10;
+
 /** The backend's autocomplete takes 3–200 characters. */
 export const SEARCH_MIN_CHARS = 3;
 export const SEARCH_MAX_CHARS = 200;
