@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Icon, Text, RadialGlow, LinearFill, useToken } from '@/components/ui';
 import { Avatar } from './Avatar';
 import { VerifiedChip } from './VerifiedChip';
-import { PillButton } from './PillButton';
+import { PillButton } from '@/components/custom/PillButton';
 
 /**
  * The charcoal header: identity on a warm gradient, with the ember bloom

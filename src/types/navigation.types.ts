@@ -4,6 +4,19 @@ import type {
 } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { Coordinates, PickedPlace } from './address.types';
+
+/** Where the address list was opened from: it goes back there with its toast. */
+export type AddressesOrigin = 'home' | 'menu' | 'cart' | 'profile';
+
+/** Where the address form's map opens when adding (or pinning an old address). */
+export type FormStart =
+  /** Try a silent GPS fix; the kitchen-centred fallback if there is none. */
+  | { kind: 'device' }
+  /** "Enter address manually": the fallback centre, no GPS. */
+  | { kind: 'fallback' }
+  /** A fix the caller already has, from "Use current location". */
+  | { kind: 'fix'; at: Coordinates; approximate: boolean };
 
 /**
  * Every navigator's param list, in one place. Screens import their types
@@ -31,10 +44,13 @@ export type ProfileStackParamList = {
   EditProfile: undefined;
 };
 
-/** Signed-in bottom tabs. */
+/**
+ * Signed-in bottom tabs. Home and Menu take an optional `toast`: the address
+ * list goes back to them with "Delivering to …" (shown by useRouteToast).
+ */
 export type MainTabParamList = {
-  Home: undefined;
-  Menu: undefined;
+  Home: { toast?: string } | undefined;
+  Menu: { toast?: string } | undefined;
   Favourites: undefined;
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
@@ -62,8 +78,24 @@ export type MainStackParamList = {
    * line's choices, and changing them offers to update the line.
    */
   ProductDetail: { dishId: string; lineId?: string };
-  /** Review & pay, opened from every cart bar and the dish page's "In cart". */
-  Cart: undefined;
+  /**
+   * Review & pay, opened from every cart bar and the dish page's "In cart".
+   * `toast` arrives from the address list or form ("Delivering to …").
+   */
+  Cart: { toast?: string } | undefined;
+  /**
+   * The saved-address list. `from` is where it goes back to after "Deliver
+   * to …"; `toast` arrives from the form ("Address saved").
+   */
+  Addresses: { from: AddressesOrigin; toast?: string };
+  /**
+   * Add (no `addressId`) or edit an address on the map. `picked` is a search
+   * result: it opens an add at that place, or arrives back from Change.
+   */
+  AddressForm:
+    { addressId?: number; start?: FormStart; picked?: PickedPlace } | undefined;
+  /** Place search, opened from the list's search field or the form's Change. */
+  LocationSearch: { returnTo: 'list' | 'form' };
   /** Order history & reorder, opened from the Profile tab's "My Orders" row. */
   MyOrders: undefined;
   /** One order's receipt, opened from a card in My Orders. */

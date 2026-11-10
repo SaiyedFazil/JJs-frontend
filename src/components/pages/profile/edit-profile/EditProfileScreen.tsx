@@ -9,7 +9,7 @@ import { useProfileStore } from '@/store/profile.store';
 import type { ProfileStackParamList } from '@/types/navigation.types';
 import { Avatar } from '../components/Avatar';
 import { AvatarSheet } from '../components/AvatarSheet';
-import { PillButton } from '../components/PillButton';
+import { PillButton } from '@/components/custom/PillButton';
 import { VerifiedChip } from '../components/VerifiedChip';
 import { useEditProfile } from './hooks/use-edit-profile';
 

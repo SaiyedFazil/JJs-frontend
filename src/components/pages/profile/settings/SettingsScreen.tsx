@@ -17,7 +17,7 @@ import type { MainStackParamList } from '@/types/navigation.types';
 import { ScreenTopBar } from '../components/ScreenTopBar';
 import { SectionCard } from '../components/SectionCard';
 import { ProfileRow } from '../components/ProfileRow';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ConfirmDialog } from '@/components/custom/ConfirmDialog';
 
 type Navigation = NativeStackNavigationProp<MainStackParamList, 'Settings'>;
 

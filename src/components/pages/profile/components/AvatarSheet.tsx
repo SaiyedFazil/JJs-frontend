@@ -12,7 +12,7 @@ import { Check } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Icon, Text } from '@/components/ui';
 import { AVATARS, avatarAt } from '@/constants/avatars';
-import { PillButton } from './PillButton';
+import { PillButton } from '@/components/custom/PillButton';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 

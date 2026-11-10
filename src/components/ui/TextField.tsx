@@ -23,6 +23,8 @@ export interface TextFieldProps extends Pick<
   | 'autoComplete'
   | 'submitBehavior'
   | 'secureTextEntry'
+  | 'autoCorrect'
+  | 'autoFocus'
 > {
   label?: string;
   value: string;

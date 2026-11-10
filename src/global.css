@@ -320,6 +320,8 @@
   --tile-sand: var(--sand-100); /* settings-row icon tile */
   --tile-gold: var(--gold-700); /* …and its icon */
   --tile-chili: var(--chili-50); /* destructive icon tile */
+  --tile-pool: var(--pool-50); /* location tiles, the Office address tile */
+  --tile-wheat: var(--wheat-25); /* the Other address tile */
   --ember-wash: var(--ember-10); /* the faintest ember ground there is */
   --verified: var(--mint-500);
   --verified-tint: var(--mint-50);
@@ -469,6 +471,8 @@
   --color-tile-sand: var(--tile-sand);
   --color-tile-gold: var(--tile-gold);
   --color-tile-chili: var(--tile-chili);
+  --color-tile-pool: var(--tile-pool);
+  --color-tile-wheat: var(--tile-wheat);
   --color-ember-wash: var(--ember-wash);
   --color-verified: var(--verified);
   --color-verified-tint: var(--verified-tint);

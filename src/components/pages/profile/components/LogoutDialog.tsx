@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogOut } from 'lucide-react-native';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@/components/custom/ConfirmDialog';
 
 /** The logout confirmation. */
 export const LogoutDialog = ({

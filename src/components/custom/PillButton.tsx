@@ -4,15 +4,15 @@ import { Spinner } from 'heroui-native';
 import { Text, type TextTone } from '@/components/ui';
 
 /**
- * The profile flow's button.
+ * The compact button of the profile, settings and address screens.
  *
  * Deliberately NOT `components/ui/Button`: that primitive is the PDF's button
  * — 56/40px tall with a 17px label — and it is correct everywhere it is used
- * today. This screen's design calls for shorter, tighter controls (a 40px
- * header action, a translucent control sitting on the charcoal header, a pair
- * of 48px dialog buttons). Bending the shared Button into all of that would
- * have changed every screen that already uses it; this stays inside the
- * feature, where it can only affect the profile.
+ * today. These screens call for shorter, tighter controls (a 40px header
+ * action, a translucent control sitting on the charcoal header, a pair of
+ * 48px dialog buttons). Bending the shared Button into all of that would have
+ * changed every screen that already uses it; this lives in components/custom
+ * because several pages share it.
  *
  * Every value below still resolves to a token.
  */

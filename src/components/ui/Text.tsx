@@ -45,7 +45,8 @@ export type TextTone =
   | 'veg'
   | 'savings-muted'
   | 'non-veg'
-  | 'chili';
+  | 'chili'
+  | 'info';
 
 type Family = 'bricolage' | 'jakarta';
 
@@ -132,6 +133,8 @@ const TONE: Record<TextTone, string> = {
   'savings-muted': 'text-savings-muted',
   'non-veg': 'text-non-veg',
   chili: 'text-chili',
+  /** Location actions — "Use current location", "Locate me". */
+  info: 'text-info',
 };
 
 export interface TextProps extends RNTextProps {
