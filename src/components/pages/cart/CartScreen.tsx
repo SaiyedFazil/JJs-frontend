@@ -8,7 +8,11 @@ import type { Offer } from '@/types/checkout.types';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { EmptyState, FormScreen, Icon, Toast } from '@/components/ui';
 import { UndoBanner } from '@/components/custom/UndoBanner';
-import { DELIVERY, OFFERS } from '@/data/checkout';
+import { OFFERS } from '@/data/checkout';
+import { SERVICE } from '@/data/restaurant';
+import { useCurrentAddress } from '@/hooks/use-current-address';
+import { useRouteToast } from '@/hooks/use-route-toast';
+import { checkoutBlocker } from '@/lib/address-format';
 import { useCartStore, type CartItem } from '@/store/cart.store';
 import { useCheckoutStore } from '@/store/checkout.store';
 import { offerBlocker, useCartBill } from './hooks/use-cart-bill';
@@ -40,9 +44,10 @@ interface Removed {
  * quantities, the coupon and the rider tip, then a bill that reprices as
  * anything above it changes — with Proceed to Pay pinned below.
  *
- * Mock-only in the same sense as the menu: the lines are the real cart store,
- * but fees, offers and the delivery copy come from src/data/checkout.ts, and
- * there is no payment or address screen yet — those two actions say so.
+ * The lines are the real cart store and the delivery address is the
+ * customer's real current address (useCurrentAddress), but fees and offers
+ * come from src/data/checkout.ts, and there is no payment screen yet —
+ * Proceed to Pay says so.
  */
 export const CartScreen = () => {
   const navigation = useNavigation<Navigation>();
@@ -91,6 +96,11 @@ export const CartScreen = () => {
     },
     [],
   );
+
+  // The real delivery address; "Delivering to …" and "Address saved" arrive
+  // back from the address list and form.
+  const { current, refetch: refetchAddress } = useCurrentAddress();
+  useRouteToast(showToast);
 
   const goToMenu = () =>
     navigation.navigate('Tabs', { screen: 'Menu' }, { pop: true });
@@ -201,8 +211,14 @@ export const CartScreen = () => {
 
       <FormScreen contentContainerStyle={styles.content}>
         <DeliveryCard
-          details={DELIVERY}
-          onChange={() => showToast('Saved addresses are coming soon')}
+          current={current}
+          etaMinutes={SERVICE.etaMinutes}
+          onChange={() => navigation.navigate('Addresses', { from: 'cart' })}
+          onPin={addressId => navigation.navigate('AddressForm', { addressId })}
+          onAdd={() =>
+            navigation.navigate('AddressForm', { start: { kind: 'device' } })
+          }
+          onRetry={refetchAddress}
         />
 
         <CartItemsCard
@@ -246,6 +262,7 @@ export const CartScreen = () => {
 
       <CheckoutBar
         bill={bill}
+        addressBlocker={checkoutBlocker(current)}
         bottomInset={insets.bottom}
         onPay={() => showToast('Payment is coming soon')}
         onLayout={e => setBarHeight(e.nativeEvent.layout.height)}

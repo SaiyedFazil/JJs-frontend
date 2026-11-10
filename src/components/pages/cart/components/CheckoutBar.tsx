@@ -9,21 +9,29 @@ import type { CartBill } from '@/types/checkout.types';
 /**
  * The sticky footer: the grand total beside Proceed to Pay. A delivery order
  * under the minimum gets a red note above, and the button goes dead — the
- * same sand-and-label treatment as a sold-out dish's bar. The bar owns the
- * bottom safe-area inset so the button never sits under the home indicator.
+ * same sand-and-label treatment as a sold-out dish's bar. A delivery address
+ * the kitchen can't reach does the same, the button naming what to fix. The
+ * bar owns the bottom safe-area inset so the button never sits under the home
+ * indicator.
  */
 export const CheckoutBar = ({
   bill,
+  addressBlocker,
   bottomInset,
   onPay,
   onLayout,
 }: {
   bill: CartBill;
+  /** Why the delivery address stops payment ("Choose a deliverable address"), or null. */
+  addressBlocker: string | null;
   bottomInset: number;
   onPay: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 }) => {
-  const canPay = bill.shortfall === 0;
+  const meetsMinimum = bill.shortfall === 0;
+  const canPay = meetsMinimum && !addressBlocker;
+  const label =
+    addressBlocker ?? (meetsMinimum ? 'Proceed to Pay' : 'Add more items');
 
   return (
     <View
@@ -32,7 +40,7 @@ export const CheckoutBar = ({
       style={{ paddingBottom: bottomInset + 16 }}
       className="border-t border-card-hairline bg-surface px-4 pt-3 shadow-e3"
     >
-      {canPay ? null : (
+      {meetsMinimum ? null : (
         <View className="mb-2.5 flex-row items-center gap-2 rounded-md bg-tile-chili px-3 py-2">
           <Icon
             icon={CircleAlert}
@@ -52,7 +60,9 @@ export const CheckoutBar = ({
             {inr(bill.grandTotal)}
           </Text>
           <Text variant="micro" tone="label" weight="600">
-            {canPay ? 'Grand total' : `Minimum ${inr(MIN_DELIVERY_ORDER)}`}
+            {meetsMinimum
+              ? 'Grand total'
+              : `Minimum ${inr(MIN_DELIVERY_ORDER)}`}
           </Text>
         </View>
 
@@ -64,7 +74,7 @@ export const CheckoutBar = ({
           accessibilityLabel={
             canPay
               ? `Proceed to pay ${inr(bill.grandTotal)}`
-              : 'Add more items to place a delivery order'
+              : (addressBlocker ?? 'Add more items to place a delivery order')
           }
           accessibilityState={{ disabled: !canPay }}
           className={`h-13 flex-1 flex-row items-center justify-center gap-2 rounded-lg ${
@@ -76,7 +86,7 @@ export const CheckoutBar = ({
             weight="800"
             tone={canPay ? 'on-ember' : 'label'}
           >
-            {canPay ? 'Proceed to Pay' : 'Add more items'}
+            {label}
           </Text>
           {canPay ? (
             <Icon

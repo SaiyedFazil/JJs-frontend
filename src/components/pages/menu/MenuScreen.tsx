@@ -21,6 +21,8 @@ import {
 } from './hooks/use-menu-catalog';
 import { useScrollSpy } from './hooks/use-scroll-spy';
 import { MenuTopBar } from './components/MenuTopBar';
+import { useCurrentAddress } from '@/hooks/use-current-address';
+import { useRouteToast } from '@/hooks/use-route-toast';
 import { FilterBar } from './components/FilterBar';
 import { CategoryTabs } from './components/CategoryTabs';
 import { MenuSectionHeader } from './components/MenuSectionHeader';
@@ -28,7 +30,6 @@ import { MenuRow } from './components/MenuRow';
 import { MenuPill } from './components/MenuPill';
 import { CategorySheet } from './components/CategorySheet';
 
-const ADDRESS = '351 Maison Street';
 const TOAST_MS = 1900;
 
 /** Vertical gap between the floating stack and the tab bar's real top edge. */
@@ -121,6 +122,10 @@ export const MenuScreen = () => {
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
   }, []);
 
+  // The real delivery address; "Delivering to …" arrives back from the list.
+  const { current } = useCurrentAddress();
+  useRouteToast(showToast);
+
   useEffect(
     () => () => {
       if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -188,7 +193,10 @@ export const MenuScreen = () => {
           contentContainerStyle={contentContainerStyle}
         >
           <MenuTopBar
-            address={ADDRESS}
+            current={current}
+            onPressAddress={() =>
+              navigation.navigate('Addresses', { from: 'menu' })
+            }
             query={query}
             onChangeQuery={setQuery}
             onBack={() => navigation.navigate('Home')}

@@ -25,20 +25,6 @@ export interface Offer {
   rule: OfferRule;
 }
 
-/**
- * Where the order is going and when it should arrive: the delivery card at
- * the top of the cart. Display-ready copy.
- */
-export interface DeliveryDetails {
-  /** The saved address's name — "Home". */
-  label: string;
-  address: string;
-  /** "Arrives in ~30 min". */
-  eta: string;
-  /** "2.1 km away". */
-  distance: string;
-}
-
 /** The bill the cart quotes. Every figure is in rupees. */
 export interface CartBill {
   itemTotal: number;

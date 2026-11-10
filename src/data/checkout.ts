@@ -2,13 +2,13 @@
  * Mock checkout terms standing in for the API — the Cart screen
  * (spec: Cart.dc.html).
  *
- * The cart prices itself from these: CHARGES, MIN_DELIVERY_ORDER, OFFERS,
- * TIP_PRESETS and DELIVERY. Preserve those signatures when you swap the body.
+ * The cart prices itself from these: CHARGES, MIN_DELIVERY_ORDER, OFFERS and
+ * TIP_PRESETS. Preserve those signatures when you swap the body. (The
+ * delivery address is real: it comes from the saved addresses, not here.)
  * Once the server quotes the bill, the Cart's priceCart() turns into a
  * display of that quote rather than the arithmetic itself.
  */
-import type { DeliveryDetails, Offer } from '@/types/checkout.types';
-import { SERVICE } from './restaurant';
+import type { Offer } from '@/types/checkout.types';
 
 /** Taxes and fees on top of the items. */
 export const CHARGES = {
@@ -54,11 +54,3 @@ export const OFFERS: Offer[] = [
 
 /** The coupon a fresh cart starts on, applied for the customer. */
 export const DEFAULT_COUPON = OFFERS[0].code;
-
-/** The delivery card at the top of the cart: the saved address, and the ETA. */
-export const DELIVERY: DeliveryDetails = {
-  label: 'Home',
-  address: '351 Maison Street, Navrangpura, Ahmedabad 380001',
-  eta: `Arrives in ~${SERVICE.etaMinutes} min`,
-  distance: `${SERVICE.distanceKm} km away`,
-};

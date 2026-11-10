@@ -3,20 +3,27 @@ import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, ChevronDown } from 'lucide-react-native';
 import { Text, SearchButton, RadialGlow, Icon } from '@/components/ui';
+import { homeHeaderCopy } from '@/lib/address-format';
+import type { CurrentAddress } from '@/types/address.types';
 
 export const HomeHeader = ({
-  address,
+  current,
+  onPressAddress,
   onSearch,
   onNotifications,
   hasUnread = true,
 }: {
-  address: string;
+  /** The address the kitchen will deliver to, from the saved list. */
+  current: CurrentAddress;
+  /** Opens the address list. */
+  onPressAddress: () => void;
   onSearch?: () => void;
   /** A placeholder until notifications exist: the screen says so. */
   onNotifications?: () => void;
   hasUnread?: boolean;
 }) => {
   const insets = useSafeAreaInsets();
+  const { caption, line, tone } = homeHeaderCopy(current);
 
   return (
     <View
@@ -27,26 +34,33 @@ export const HomeHeader = ({
       <RadialGlow size={240} style={styles.glow} />
 
       <View className="flex-row items-center justify-between">
-        <View>
-          <Text variant="caption" tone="ember">
-            Deliver to · Home
+        <TouchableOpacity
+          onPress={onPressAddress}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`Change delivery address. ${caption}, ${line}`}
+          className="shrink"
+        >
+          <Text variant="caption" tone={tone === 'alert' ? 'chili' : 'ember'}>
+            {caption}
           </Text>
           <View className="flex-row items-center gap-xs mt-xs">
             <Text
               variant="item"
-              tone="on-hero"
+              tone={tone === 'quiet' ? 'hero-muted' : 'on-hero'}
               numberOfLines={1}
               className="max-w-56"
             >
-              {address}
+              {line}
             </Text>
-            <ChevronDown
-              size={15}
+            <Icon
+              icon={ChevronDown}
               className="text-hero-muted"
+              size={15}
               strokeWidth={2.4}
             />
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={onNotifications}

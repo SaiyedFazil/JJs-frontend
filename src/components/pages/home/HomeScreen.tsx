@@ -14,6 +14,8 @@ import { useCartStore } from '@/store/cart.store';
 import { byId, signatures } from '@/data/menu';
 import { isOpenAt } from '@/data/restaurant';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
+import { useCurrentAddress } from '@/hooks/use-current-address';
+import { useRouteToast } from '@/hooks/use-route-toast';
 import { HomeHeader } from './components/HomeHeader';
 import { ClosedStrip } from './components/ClosedStrip';
 import { SignatureHero } from './components/SignatureHero';
@@ -23,7 +25,6 @@ import { BestsellerRail } from './components/BestsellerRail';
 import { SizzlerSpotlight } from './components/SizzlerSpotlight';
 import { ReorderRow, LAST_ORDER } from './components/ReorderRow';
 
-const ADDRESS = '351 Maison Street, Bandra W';
 /** Every photographed dish, in menu order — the hero carousel's slides. */
 const SIGNATURES = signatures();
 const TOAST_MS = 1900;
@@ -127,13 +128,27 @@ export const HomeScreen = () => {
     [showToast],
   );
 
+  // The real delivery address; "Delivering to …" arrives back from the list.
+  const { current } = useCurrentAddress();
+  const showAppToast = useCallback(
+    (message: string) => showToast(message, 'ember'),
+    [showToast],
+  );
+  useRouteToast(showAppToast);
+
   return (
     <View className="flex-1 bg-canvas">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={contentContainerStyle}
       >
-        <HomeHeader address={ADDRESS} onNotifications={handleNotifications} />
+        <HomeHeader
+          current={current}
+          onPressAddress={() =>
+            navigation.navigate('Addresses', { from: 'home' })
+          }
+          onNotifications={handleNotifications}
+        />
 
         {!isOpen ? <ClosedStrip /> : null}
 
