@@ -20,7 +20,23 @@ jest.mock('../src/lib/api/auth/auth-api', () => ({
   authApi: { logout: () => mockLogout() },
 }));
 
+/**
+ * What auth.store hands the HTTP client at load, for session renewal. The
+ * holder lives inside the mock because auth.store registers during import,
+ * before this file's own top-level code has run.
+ */
+jest.mock('../src/lib/api/session', () => {
+  const registered: { current?: unknown } = {};
+  return {
+    registered,
+    registerSession: (handlers: unknown) => {
+      registered.current = handlers;
+    },
+  };
+});
+
 import * as storage from '../src/lib/storage';
+import type { SessionHandlers } from '../src/lib/api/session';
 import { useAuthStore } from '../src/store/auth.store';
 import { useProfileStore } from '../src/store/profile.store';
 import { DEFAULT_AVATAR_ID } from '../src/constants/avatars';
@@ -151,5 +167,44 @@ describe('logout', () => {
       isFirstLaunch: false,
     });
     warn.mockRestore();
+  });
+});
+
+describe('clearSession — the device-only sign-out', () => {
+  it('signs out on this device without calling the server', () => {
+    useAuthStore.getState().setAuth(verified());
+
+    useAuthStore.getState().clearSession();
+
+    expect(mockLogout).not.toHaveBeenCalled();
+    expect(storage.clearAuthData).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState()).toMatchObject({
+      isAuthenticated: false,
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+    });
+  });
+});
+
+describe('session handlers for the HTTP client', () => {
+  it('registers handlers that read and replace the in-memory tokens', () => {
+    const { registered } = jest.requireMock('../src/lib/api/session') as {
+      registered: { current?: SessionHandlers };
+    };
+    const handlers = registered.current!;
+    useAuthStore.getState().setAuth(verified());
+
+    expect(handlers.getAccessToken()).toBe('access');
+    expect(handlers.getRefreshToken()).toBe('refresh');
+
+    handlers.onRefreshed({ accessToken: 'a2', refreshToken: 'r2' });
+    expect(useAuthStore.getState().accessToken).toBe('a2');
+    expect(useAuthStore.getState().refreshToken).toBe('r2');
+    expect(storage.setAccessToken).toHaveBeenCalledWith('a2');
+    expect(storage.setRefreshToken).toHaveBeenCalledWith('r2');
+
+    handlers.onExpired();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 });

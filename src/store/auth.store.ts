@@ -11,6 +11,7 @@ import {
 import type { StoredUserProfile } from '@/types/user.types';
 import { AuthResponse } from '@/types/api.types';
 import { authApi } from '@/lib/api/auth/auth-api';
+import { registerSession } from '@/lib/api/session';
 import { useProfileStore } from '@/store/profile.store';
 import { useNotificationSettingsStore } from '@/store/notification-settings.store';
 
@@ -65,10 +66,17 @@ interface AuthState {
   rehydrate: () => void;
 
   /**
-   * Clears every piece of personal information from both MMKV and memory.
-   * After this call the user is treated as a guest.
+   * Tells the server, then clears every piece of personal information from
+   * both MMKV and memory. After this call the user is treated as a guest.
    */
   logout: () => Promise<void>;
+
+  /**
+   * The device-only half of logout: wipes the session locally without calling
+   * the server. Used by logout itself, and by the HTTP client when the session
+   * can no longer be renewed (there is nothing to tell the server then).
+   */
+  clearSession: () => void;
 }
 
 /**
@@ -184,23 +192,46 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Logout should be "best effort" on the server side
       console.warn('Logout API call failed:', error);
     } finally {
-      // 2. Wipe every piece of personal info from persistent storage
-      clearAuthData();
-
-      // 3. Device-local preferences are personal too. clearAuthData() drops
-      //    the stored avatar and notification choices; this drops the copies
-      //    already in memory, so the next sign-in starts from the defaults.
-      useProfileStore.getState().reset();
-      useNotificationSettingsStore.getState().reset();
-
-      // 4. Reset in-memory state — nothing personal remains in RAM either
-      set({
-        isAuthenticated: false,
-        user: null,
-        accessToken: null,
-        refreshToken: null,
-        isFirstLaunch: false,
-      });
+      // 2. Whatever the server said, nothing personal stays on the device.
+      get().clearSession();
     }
   },
+
+  // ── clearSession ───────────────────────────────────────────────────────────
+  clearSession: () => {
+    // 1. Wipe every piece of personal info from persistent storage
+    clearAuthData();
+
+    // 2. Device-local preferences are personal too. clearAuthData() drops
+    //    the stored avatar and notification choices; this drops the copies
+    //    already in memory, so the next sign-in starts from the defaults.
+    useProfileStore.getState().reset();
+    useNotificationSettingsStore.getState().reset();
+
+    // 3. Reset in-memory state — nothing personal remains in RAM either
+    set({
+      isAuthenticated: false,
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      isFirstLaunch: false,
+    });
+  },
 }));
+
+/**
+ * The HTTP client renews the session through these. It reads the in-memory
+ * tokens, which are current even in the tick before setAuth writes MMKV, and
+ * a session that can't be renewed ends here, so RootNavigator shows Login
+ * instead of screens that can no longer load anything.
+ */
+registerSession({
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  getRefreshToken: () => useAuthStore.getState().refreshToken,
+  onRefreshed: ({ accessToken, refreshToken }) => {
+    useAuthStore.setState({ accessToken, refreshToken });
+    setAccessToken(accessToken);
+    setRefreshToken(refreshToken);
+  },
+  onExpired: () => useAuthStore.getState().clearSession(),
+});

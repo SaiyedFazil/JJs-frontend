@@ -33,6 +33,12 @@ export interface User {
   role: string;
 }
 
+/** What POST /user/auth/refresh-token returns in `data`. */
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface AuthResponse extends User {
   accessToken: string;
   refreshToken: string;

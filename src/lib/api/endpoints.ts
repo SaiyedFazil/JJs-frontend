@@ -8,7 +8,8 @@ export const ENDPOINTS = {
     VERIFY_OTP: '/user/auth/verify-otp',
     LOGOUT: '/user/auth/logout',
     RESEND_OTP: '/user/auth/resend-otp',
-    // REFRESH_TOKEN: '/auth/refresh-token',
+    /** POST { refreshToken } → { accessToken, refreshToken }. Single-use: see api-client. */
+    REFRESH_TOKEN: '/user/auth/refresh-token',
   },
   USER: {
     /** One resource, two verbs: GET reads the profile, PATCH updates it. */
