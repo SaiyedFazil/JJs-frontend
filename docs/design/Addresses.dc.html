@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:#EAE3D8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:#EC5B13;text-decoration:none}a:hover{color:#CD4A0A}
+  .jjs-scroll{scrollbar-width:none}.jjs-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+  @keyframes jjs-toast{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes jjs-sheet{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes jjs-fade{from{opacity:0}to{opacity:1}}
+  @keyframes jjs-pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes jjs-pin{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,-116%)}}
+  @keyframes jjs-ping{0%{transform:scale(.5);opacity:.6}80%{opacity:0}100%{transform:scale(2.4);opacity:0}}
+</style>
+</helmet>
+
+<section style="padding:40px 40px 80px">
+  <div style="max-width:1100px;margin:0 auto 24px">
+    <div style="margin-bottom:8px;font:700 12px/1 'Plus Jakarta Sans';letter-spacing:.2em;color:#EC5B13">JJ'S KITCHEN · CUSTOMER APP</div>
+    <h1 style="font-family:'Bricolage Grotesque';font-weight:800;font-size:34px;letter-spacing:-.03em;margin:0 0 8px;color:#1C1712">Addresses — manage &amp; select</h1>
+    <p style="font:400 15px/1.6 'Plus Jakarta Sans';color:#6B5E4E;margin:0 0 20px;max-width:740px;text-wrap:pretty">Single-select saved addresses (radio behavior — one active at a time), plus the full add/edit flow with a draggable map pin. Tap a card to switch the active address, <strong>Add new address</strong> to open the map+form, <strong>Edit</strong> to pre-fill, and <strong>Delete</strong> for the confirm dialog.</p>
+    <div><div style="font:800 11px/1 'Plus Jakarta Sans';letter-spacing:.1em;color:#9C8F7E;margin-bottom:9px">JUMP TO STATE</div><div style="display:flex;flex-wrap:wrap;gap:7px"><sc-for list="{{ statePills }}" as="p" hint-placeholder-count="7"><button onClick="{{ p.onTap }}" style="border:1px solid {{ p.border }};cursor:pointer;background:{{ p.bg }};color:{{ p.fg }};font:700 12px/1 'Plus Jakarta Sans';padding:9px 13px;border-radius:9px">{{ p.label }}</button></sc-for></div></div>
+  </div>
+
+  <div style="display:flex;justify-content:center">
+    <div style="width:412px;height:850px;background:#0a0a0c;border-radius:46px;padding:10px;box-shadow:0 34px 80px rgba(0,0,0,.45),0 0 0 2px #2a2a2e;position:relative">
+      <div style="width:100%;height:100%;border-radius:37px;overflow:hidden;background:#FBF7F1;position:relative;display:flex;flex-direction:column">
+
+        <!-- ============ SCREEN 1: LIST ============ -->
+        <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;height:100%">
+            <!-- top bar -->
+            <div style="flex:none;padding:16px 18px 14px;border-bottom:1px solid #EFE7DA;background:#fff">
+              <div style="display:flex;align-items:center;gap:13px;margin-bottom:14px"><button style="width:38px;height:38px;border-radius:11px;border:1px solid #EFE7DA;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2E241B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div style="font:800 17px/1 'Plus Jakarta Sans';color:#1C1712">Select delivery address</div></div>
+              <div style="display:flex;align-items:center;gap:10px;background:#F3ECE1;border-radius:12px;padding:11px 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A7D6C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input value="{{ search }}" onInput="{{ onSearch }}" placeholder="Search for area, street name…" style="border:none;outline:none;background:transparent;font:600 13px/1 'Plus Jakarta Sans';color:#2E241B;width:100%"></div>
+            </div>
+
+            <!-- scroll -->
+            <div class="jjs-scroll" style="flex:1;overflow-y:auto;padding:16px 16px 0">
+              <!-- quick actions -->
+              <button onClick="{{ useCurrent }}" style="width:100%;display:flex;align-items:center;gap:13px;background:#fff;border:1px solid #EFE7DA;border-radius:14px;padding:14px 15px;cursor:pointer;text-align:left;margin-bottom:10px" style-hover="border-color:#EC5B13"><span style="width:40px;height:40px;border-radius:11px;background:#E7F0F1;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7C86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="4"/></svg></span><span style="flex:1"><span style="display:block;font:800 14px/1 'Plus Jakarta Sans';color:#0E7C86">Use current location</span><span style="display:block;font:500 11px/1 'Plus Jakarta Sans';color:#9C8F7E;margin-top:4px">Enable GPS for precise delivery</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CDBFAE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+              <button onClick="{{ addNew }}" style="width:100%;display:flex;align-items:center;gap:13px;background:#fff;border:1px dashed #EC5B13;border-radius:14px;padding:14px 15px;cursor:pointer;text-align:left;margin-bottom:18px" style-hover="background:#FFF7F0"><span style="width:40px;height:40px;border-radius:11px;background:#FBE7D6;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EC5B13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span style="flex:1"><span style="display:block;font:800 14px/1 'Plus Jakarta Sans';color:#EC5B13">Add new address</span><span style="display:block;font:500 11px/1 'Plus Jakarta Sans';color:#9C8F7E;margin-top:4px">Save home, office or anywhere else</span></span></button>
+
+              <!-- empty state -->
+              <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div style="text-align:center;padding:40px 24px"><div style="width:88px;height:88px;border-radius:50%;background:#F3ECE1;display:flex;align-items:center;justify-content:center;margin:0 auto 20px"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#CDBFAE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div><div style="font:800 18px/1.2 'Plus Jakarta Sans';color:#1C1712;margin-bottom:8px">No saved addresses yet</div><div style="font:500 14px/1.5 'Plus Jakarta Sans';color:#8A7D6C;margin-bottom:22px;max-width:260px;margin-left:auto;margin-right:auto">Add your first delivery address so we know where to bring the smoky goodness.</div><button onClick="{{ addNew }}" style="border:none;background:#EC5B13;color:#fff;font:800 15px/1 'Plus Jakarta Sans';padding:15px 28px;border-radius:14px;cursor:pointer">Add an address</button></div></sc-if>
+
+              <!-- address cards -->
+              <sc-if value="{{ hasAddresses }}" hint-placeholder-val="{{ true }}"><div>
+                <div style="font:800 11px/1 'Plus Jakarta Sans';letter-spacing:.1em;color:#9C8F7E;margin:0 0 12px 2px">SAVED ADDRESSES</div>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-for list="{{ addressesVM }}" as="a" hint-placeholder-count="3">
+                    <div onClick="{{ a.onSelect }}" style="background:#fff;border:1.5px solid {{ a.border }};border-radius:16px;padding:15px 16px;cursor:pointer;position:relative;box-shadow:{{ a.shadow }}">
+                      <sc-if value="{{ a.selected }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;top:0;right:16px;transform:translateY(-50%);background:#147D3A;color:#fff;font:800 9px/1 'Plus Jakarta Sans';letter-spacing:.06em;padding:5px 9px;border-radius:6px;display:flex;align-items:center;gap:4px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>CURRENTLY SELECTED</div></sc-if>
+                      <div style="display:flex;gap:13px">
+                        <span style="width:22px;height:22px;border-radius:50%;border:2px solid {{ a.radioBorder }};display:flex;align-items:center;justify-content:center;flex:none;margin-top:2px"><span style="{{ a.radioInner }}"></span></span>
+                        <div style="flex:1;min-width:0">
+                          <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px"><span style="width:26px;height:26px;border-radius:8px;background:{{ a.tint }};display:flex;align-items:center;justify-content:center;flex:none"><span data-ic="{{ a.type }}">{{ a.icon }}</span></span><span style="font:800 15px/1 'Plus Jakarta Sans';color:#1C1712">{{ a.label }}</span></div>
+                          <div style="font:500 13px/1.5 'Plus Jakarta Sans';color:#6B5E4E;margin-bottom:8px">{{ a.full }}</div>
+                          <sc-if value="{{ a.hasContact }}" hint-placeholder-val="{{ false }}"><div style="font:600 11px/1.3 'Plus Jakarta Sans';color:#9C8F7E;margin-bottom:12px">{{ a.contact }}</div></sc-if>
+                          <div style="display:flex;gap:8px">
+                            <button onClick="{{ a.onEdit }}" style="display:flex;align-items:center;gap:5px;border:1px solid #EFE7DA;background:#fff;color:#4A4038;font:700 11px/1 'Plus Jakarta Sans';padding:8px 12px;border-radius:9px;cursor:pointer" style-hover="border-color:#EC5B13;color:#EC5B13"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit</button>
+                            <button onClick="{{ a.onDelete }}" style="display:flex;align-items:center;gap:5px;border:1px solid #EFE7DA;background:#fff;color:#4A4038;font:700 11px/1 'Plus Jakarta Sans';padding:8px 12px;border-radius:9px;cursor:pointer" style-hover="border-color:#C22A1B;color:#C22A1B"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>Delete</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div></sc-if>
+              <div style="height:120px"></div>
+            </div>
+
+            <!-- sticky deliver bar -->
+            <sc-if value="{{ hasAddresses }}" hint-placeholder-val="{{ true }}"><div style="flex:none;padding:12px 16px 16px;background:#fff;border-top:1px solid #EFE7DA;box-shadow:0 -8px 24px rgba(20,16,13,.06)"><button onClick="{{ deliverHere }}" style="width:100%;border:none;background:#EC5B13;color:#fff;font:800 15px/1 'Plus Jakarta Sans';padding:16px;border-radius:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 10px 22px rgba(236,91,19,.32)" style-hover="background:#CD4A0A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Deliver to {{ selectedLabel }}</button></div></sc-if>
+          </div>
+        </sc-if>
+
+        <!-- ============ SCREEN 2: ADD/EDIT ============ -->
+        <sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;height:100%">
+            <!-- map -->
+            <div style="flex:none;height:280px;position:relative;background:#E7E2D8;overflow:hidden">
+              <svg width="100%" height="100%" viewBox="0 0 412 280" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0"><rect width="412" height="280" fill="#E9E4DA"/><path d="M-20 70H432M-20 150H432M-20 224H432M80 -20V300M200 -20V300M320 -20V300" stroke="#DBD5C8" stroke-width="9"/><path d="M-20 110H432M140 -20V300" stroke="#E3DED3" stroke-width="17"/><rect x="150" y="60" width="52" height="40" rx="4" fill="#DDD7CA"/><rect x="230" y="160" width="46" height="42" rx="4" fill="#DDD7CA"/><path d="M0 250 L120 250 L150 224 L412 224" fill="none" stroke="#CFE3D6" stroke-width="6"/></svg>
+              <!-- center pin -->
+              <div style="position:absolute;left:50%;top:calc(50% + 6px);transform:translate(-50%,-50%)"><span style="position:absolute;left:50%;top:100%;transform:translate(-50%,-40%);width:26px;height:8px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(2px)"></span></div>
+              <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);animation:jjs-pin 1.8s ease-in-out infinite"><svg width="38" height="46" viewBox="0 0 38 46" fill="none"><path d="M19 45C19 45 34 28 34 16A15 15 0 1 0 4 16C4 28 19 45 19 45Z" fill="#EC5B13" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="16" r="5.5" fill="#fff"/></svg></div>
+              <button onClick="{{ backToList }}" style="position:absolute;top:16px;left:16px;width:40px;height:40px;border-radius:12px;border:none;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C1712" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#14100D;color:#F4EADD;font:700 11px/1.2 'Plus Jakarta Sans';padding:8px 13px;border-radius:9px;white-space:nowrap">Move the map to set your exact spot</div>
+              <button onClick="{{ useCurrent }}" style="position:absolute;bottom:16px;right:16px;display:flex;align-items:center;gap:7px;background:#fff;border:none;border-radius:11px;padding:10px 13px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15);font:800 12px/1 'Plus Jakarta Sans';color:#0E7C86"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E7C86" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="4"/></svg>Locate me</button>
+            </div>
+
+            <!-- form -->
+            <div class="jjs-scroll" style="flex:1;overflow-y:auto;background:#FBF7F1;border-radius:20px 20px 0 0;margin-top:-16px;position:relative;padding:20px 18px 0">
+              <div style="width:40px;height:5px;border-radius:3px;background:#E0D3BF;margin:0 auto 16px"></div>
+              <div style="font-family:'Bricolage Grotesque';font-weight:700;font-size:20px;letter-spacing:-.02em;color:#1C1712;margin-bottom:4px">{{ formTitle }}</div>
+              <!-- area from map -->
+              <div style="display:flex;align-items:flex-start;gap:9px;background:#fff;border:1px solid #EFE7DA;border-radius:13px;padding:12px 14px;margin:14px 0 18px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#EC5B13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg><div style="flex:1"><div style="font:800 13px/1.3 'Plus Jakarta Sans';color:#1C1712">{{ mapArea }}</div><div style="font:500 11px/1.4 'Plus Jakarta Sans';color:#9C8F7E;margin-top:3px">{{ mapCity }}</div></div><span style="font:700 11px/1 'Plus Jakarta Sans';color:#EC5B13">Change</span></div>
+
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;gap:10px">
+                  <div style="flex:1"><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">FLAT / HOUSE NO.</label><input value="{{ f.flat }}" onInput="{{ setFlat }}" placeholder="351" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+                  <div style="flex:1"><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">FLOOR (OPT.)</label><input value="{{ f.floor }}" onInput="{{ setFloor }}" placeholder="4th" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+                </div>
+                <div><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">BUILDING / APARTMENT</label><input value="{{ f.building }}" onInput="{{ setBuilding }}" placeholder="Maison Residency" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+                <div><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">AREA / STREET</label><input value="{{ f.area }}" onInput="{{ setArea }}" placeholder="Auto-filled from map" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+                <div><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">LANDMARK (OPT.)</label><input value="{{ f.landmark }}" onInput="{{ setLandmark }}" placeholder="Near Maison Metro" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+
+                <!-- save as -->
+                <div><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:9px">SAVE AS</label><div style="display:flex;gap:9px">
+                  <sc-for list="{{ typeVM }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.onTap }}" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px solid {{ t.border }};background:{{ t.bg }};border-radius:12px;padding:12px 4px;cursor:pointer"><span style="font-size:17px;filter:{{ t.gray }}">{{ t.icon }}</span><span style="font:700 12px/1 'Plus Jakarta Sans';color:{{ t.fg }}">{{ t.label }}</span></button></sc-for>
+                </div></div>
+                <sc-if value="{{ isOther }}" hint-placeholder-val="{{ false }}"><div style="animation:jjs-fade .2s"><label style="font:700 11px/1 'Plus Jakarta Sans';color:#8A7D6C;display:block;margin-bottom:7px">CUSTOM NAME</label><input value="{{ f.custom }}" onInput="{{ setCustom }}" placeholder="e.g. Mom's Place" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div></sc-if>
+
+                <!-- contact toggle -->
+                <button onClick="{{ toggleContact }}" style="display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #EFE7DA;border-radius:13px;padding:13px 14px;cursor:pointer;text-align:left"><span style="width:34px;height:34px;border-radius:10px;background:#F3ECE1;display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A7D6C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg></span><span style="flex:1"><span style="display:block;font:700 13px/1 'Plus Jakarta Sans';color:#1C1712">Add contact details</span><span style="display:block;font:500 11px/1.3 'Plus Jakarta Sans';color:#9C8F7E;margin-top:4px">Delivering to someone else? Add their name &amp; number</span></span><span style="width:44px;height:26px;border-radius:13px;background:{{ contactTrack }};position:relative;flex:none;transition:background .15s"><span style="position:absolute;top:3px;left:{{ contactKnob }};width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s"></span></span></button>
+                <sc-if value="{{ contactOn }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;animation:jjs-fade .2s">
+                  <div style="flex:1.2"><input value="{{ f.rcvName }}" onInput="{{ setRcvName }}" placeholder="Receiver's name" style="width:100%;border:1.5px solid #E7DDCC;border-radius:12px;padding:12px 14px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:#fff" style-focus="border-color:#EC5B13"></div>
+                  <div style="flex:1;display:flex;align-items:center;border:1.5px solid #E7DDCC;border-radius:12px;background:#fff;overflow:hidden"><span style="padding:0 0 0 12px;font:700 14px/1 'Plus Jakarta Sans';color:#8A7D6C">+91</span><input value="{{ f.rcvPhone }}" onInput="{{ setRcvPhone }}" placeholder="Phone" style="flex:1;min-width:0;border:none;padding:12px 10px;font:600 14px/1 'Plus Jakarta Sans';color:#2E241B;outline:none;background:transparent"></div>
+                </div></sc-if>
+              </div>
+              <div style="height:110px"></div>
+            </div>
+
+            <!-- save bar -->
+            <div style="flex:none;padding:12px 16px 16px;background:#fff;border-top:1px solid #EFE7DA;box-shadow:0 -8px 24px rgba(20,16,13,.06)"><button onClick="{{ saveAddress }}" style="width:100%;border:none;background:#EC5B13;color:#fff;font:800 15px/1 'Plus Jakarta Sans';padding:16px;border-radius:15px;cursor:pointer;box-shadow:0 10px 22px rgba(236,91,19,.32)" style-hover="background:#CD4A0A">{{ saveCta }}</button></div>
+          </div>
+        </sc-if>
+
+        <!-- ============ DELETE DIALOG ============ -->
+        <sc-if value="{{ deleteOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ cancelDelete }}" style="position:absolute;inset:0;background:rgba(20,16,13,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:26px"></div>
+          <div style="position:absolute;left:26px;right:26px;top:50%;transform:translateY(-50%);z-index:61;background:#fff;border-radius:22px;padding:24px 22px;animation:jjs-pop .2s ease-out;box-shadow:0 24px 60px rgba(0,0,0,.35)">
+            <div style="width:56px;height:56px;border-radius:50%;background:#FCEEEB;display:flex;align-items:center;justify-content:center;margin-bottom:16px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C22A1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg></div>
+            <div style="font-family:'Bricolage Grotesque';font-weight:700;font-size:20px;letter-spacing:-.02em;color:#1C1712;margin-bottom:8px">Delete this address?</div>
+            <div style="font:500 14px/1.55 'Plus Jakarta Sans';color:#6B5E4E;margin-bottom:22px">“{{ deleteLabel }}” will be removed permanently. This can't be undone.</div>
+            <div style="display:flex;gap:11px"><button onClick="{{ cancelDelete }}" style="flex:1;border:1.5px solid #E0D3BF;background:#fff;color:#2E241B;font:800 14px/1 'Plus Jakarta Sans';padding:14px;border-radius:13px;cursor:pointer">Keep it</button><button onClick="{{ confirmDelete }}" style="flex:1;border:none;background:#C22A1B;color:#fff;font:800 14px/1 'Plus Jakarta Sans';padding:14px;border-radius:13px;cursor:pointer" style-hover="background:#A21F13">Delete</button></div>
+          </div>
+        </sc-if>
+
+        <!-- ============ GPS PERMISSION SHEET ============ -->
+        <sc-if value="{{ gpsOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeGps }}" style="position:absolute;inset:0;background:rgba(20,16,13,.5);z-index:60"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;z-index:61;background:#fff;border-radius:26px 26px 0 0;padding:24px 22px 26px;animation:jjs-sheet .28s cubic-bezier(.2,.8,.2,1);text-align:center">
+            <div style="width:40px;height:5px;border-radius:3px;background:#E0D3BF;margin:0 auto 20px"></div>
+            <div style="width:72px;height:72px;border-radius:50%;background:#E7F0F1;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;position:relative"><span style="position:absolute;inset:0;border-radius:50%;background:rgba(14,124,134,.25);animation:jjs-ping 2s ease-out infinite"></span><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0E7C86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:relative"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="4"/></svg></div>
+            <div style="font-family:'Bricolage Grotesque';font-weight:700;font-size:20px;letter-spacing:-.02em;color:#1C1712;margin-bottom:8px">Turn on location?</div>
+            <div style="font:500 14px/1.55 'Plus Jakarta Sans';color:#6B5E4E;margin-bottom:22px;max-width:280px;margin-left:auto;margin-right:auto">JJ's Kitchen needs your location to detect your address automatically and deliver accurately.</div>
+            <button onClick="{{ grantGps }}" style="width:100%;border:none;background:#0E7C86;color:#fff;font:800 15px/1 'Plus Jakarta Sans';padding:15px;border-radius:14px;cursor:pointer;margin-bottom:10px">Allow location access</button>
+            <button onClick="{{ closeGps }}" style="width:100%;border:none;background:transparent;color:#8A7D6C;font:700 14px/1 'Plus Jakarta Sans';padding:10px;cursor:pointer">Enter address manually</button>
+          </div>
+        </sc-if>
+
+        <!-- toast -->
+        <sc-if value="{{ toastShow }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:16px;right:16px;bottom:100px;z-index:70;display:flex;align-items:center;gap:11px;background:#14100D;color:#fff;border-radius:13px;padding:13px 15px;box-shadow:0 12px 28px rgba(20,16,13,.32);animation:jjs-toast .25s ease-out"><span style="width:24px;height:24px;border-radius:50%;background:{{ toastBg }};display:flex;align-items:center;justify-content:center;flex:none">{{ toastIcon }}</span><span style="flex:1;font:600 13px/1.35 'Plus Jakarta Sans'">{{ toastMsg }}</span></div></sc-if>
+
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:980}}">
+class Component extends DCLogic {
+  state = {
+    screen:'list', search:'',
+    addresses:[
+      { id:'home', type:'home', label:'Home', full:'351 Maison Street, Navrangpura, Ahmedabad 380001', contact:'Aarav Shah · +91 98200 43310' },
+      { id:'office', type:'office', label:'Office', full:'4th Floor, Titanium Square, Thaltej, Ahmedabad 380059', contact:'' },
+      { id:'moms', type:'other', label:"Mom's Place", full:'Flat 12B, Silver Heights, Bopal, Ahmedabad 380058', contact:'Sunita Shah · +91 99250 11882' },
+    ],
+    selectedId:'home',
+    editingId:null,
+    form:{ flat:'', floor:'', building:'', area:'', landmark:'', type:'home', custom:'', contactOn:false, rcvName:'', rcvPhone:'' },
+    deleteId:null, gpsOpen:false, toast:null,
+  };
+
+  componentWillUnmount(){ clearTimeout(this._t); }
+  toast(msg,kind){ clearTimeout(this._t); this.setState({toast:{msg,kind:kind||'ok'}}); this._t=setTimeout(()=>this.setState({toast:null}),2000); }
+
+  select(id){ if(id!==this.state.selectedId){ const a=this.state.addresses.find(x=>x.id===id); this.setState({selectedId:id}); this.toast('Delivering to '+a.label); } }
+  addNew(){ this.setState({ screen:'form', editingId:null, form:{ flat:'', floor:'', building:'', area:'', landmark:'', type:'home', custom:'', contactOn:false, rcvName:'', rcvPhone:'' } }); }
+  edit(id){ const a=this.state.addresses.find(x=>x.id===id); const parts=a.full.split(','); const contact=a.contact||''; const cm=contact.split('·'); this.setState({ screen:'form', editingId:id, form:{ flat:(parts[0]||'').trim().replace(/[^0-9A-Za-z ].*$/,'').trim()||parts[0].trim(), floor:'', building:(parts[1]||'').trim(), area:(parts.slice(2,parts.length-1).join(',')||'').trim(), landmark:'', type:a.type, custom:a.type==='other'?a.label:'', contactOn:!!contact, rcvName:(cm[0]||'').trim(), rcvPhone:(cm[1]||'').replace('+91','').trim() } }); }
+  saveAddress(){
+    const f=this.state.form; const label = f.type==='home'?'Home': f.type==='office'?'Office': (f.custom||'Other');
+    const fullParts=[f.flat, f.building, f.area||this.mapArea()].filter(Boolean); if(f.floor) fullParts.splice(1,0,f.floor+' floor'); if(f.landmark) fullParts.push('near '+f.landmark);
+    const full=fullParts.join(', ')+', Ahmedabad';
+    const contact = f.contactOn && f.rcvName ? (f.rcvName+' · +91 '+(f.rcvPhone||'')) : '';
+    this.setState(s=>{
+      let addrs=[...s.addresses]; let selId=s.selectedId;
+      if(s.editingId){ addrs=addrs.map(a=>a.id===s.editingId?{...a,type:f.type,label,full,contact}:a); }
+      else { const id='addr'+Date.now(); addrs.push({id,type:f.type,label,full,contact}); selId=id; }
+      return { addresses:addrs, selectedId:selId, screen:'list', editingId:null };
+    });
+    this.toast(this.state.editingId?'Address updated':'Address saved','ok');
+  }
+  askDelete(id){ this.setState({deleteId:id}); }
+  confirmDelete(){ this.setState(s=>{ const addrs=s.addresses.filter(a=>a.id!==s.deleteId); let sel=s.selectedId; if(s.deleteId===s.selectedId) sel = addrs[0]?addrs[0].id:null; return { addresses:addrs, selectedId:sel, deleteId:null }; }); this.toast('Address deleted','ok'); }
+  mapArea(){ return 'Navrangpura'; }
+  setF(k,v){ this.setState(s=>({form:{...s.form,[k]:v}})); }
+
+  renderVals(){
+    const S=this.state; const typeMeta={ home:{icon:'\ud83c\udfe0',tint:'#FBE7D6'}, office:{icon:'\ud83c\udfe2',tint:'#E7F0F1'}, other:{icon:'\ud83d\udccd',tint:'#F1E8D6'} };
+
+    const addressesVM=S.addresses.map(a=>{ const sel=S.selectedId===a.id; const tm=typeMeta[a.type]||typeMeta.other; return {
+      id:a.id, type:a.type, label:a.label, full:a.full, icon:tm.icon, tint:tm.tint,
+      hasContact:!!a.contact, contact:a.contact,
+      selected:sel, border:sel?'#EC5B13':'#EFE7DA', shadow:sel?'0 8px 20px rgba(236,91,19,.14)':'0 2px 8px rgba(20,16,13,.04)',
+      radioBorder:sel?'#EC5B13':'#CDBFAE', radioInner: sel?'width:11px;height:11px;border-radius:50%;background:#EC5B13':'',
+      onSelect:()=>this.select(a.id), onEdit:(e)=>{ e.stopPropagation(); this.edit(a.id); }, onDelete:(e)=>{ e.stopPropagation(); this.askDelete(a.id); },
+    }; });
+
+    const selAddr=S.addresses.find(a=>a.id===S.selectedId);
+    const f=S.form;
+    const typeDefs=[['home','Home','\ud83c\udfe0'],['office','Office','\ud83c\udfe2'],['other','Other','\ud83d\udccd']];
+    const typeVM=typeDefs.map(([k,label,icon])=>{ const on=f.type===k; return { label, icon, gray:on?'none':'grayscale(1) opacity(.55)', bg:on?'#FFF7F0':'#fff', border:on?'#EC5B13':'#E7DDCC', fg:on?'#CD4A0A':'#4A4038', onTap:()=>this.setF('type',k) }; });
+
+    const stateDefs=[['list','Saved list'],['switch','Switch selection'],['add','Add address'],['edit','Edit address'],['delete','Delete dialog'],['gps','GPS prompt'],['empty','Empty state']];
+    let cur='list';
+    if(S.deleteId) cur='delete'; else if(S.gpsOpen) cur='gps'; else if(S.screen==='form') cur=S.editingId?'edit':'add'; else if(S.addresses.length===0) cur='empty';
+    const apply={
+      list:()=>this.setState({screen:'list',deleteId:null,gpsOpen:false, addresses:this._restore()||S.addresses}),
+      switch:()=>{ this.setState({screen:'list',deleteId:null,gpsOpen:false}); const other=S.addresses.find(a=>a.id!==S.selectedId); if(other) this.select(other.id); },
+      add:()=>this.addNew(),
+      edit:()=>this.edit(S.selectedId||S.addresses[0].id),
+      delete:()=>this.setState({screen:'list',deleteId:(S.selectedId||S.addresses[0].id)}),
+      gps:()=>this.setState({gpsOpen:true}),
+      empty:()=>{ this._saved=S.addresses; this.setState({addresses:[],screen:'list',deleteId:null,gpsOpen:false}); },
+    };
+    const statePills=stateDefs.map(([k,label])=>{ const on=cur===k; return { label, bg:on?'#EC5B13':'#fff', fg:on?'#fff':'#4A4038', border:on?'#EC5B13':'#E0D3BF', onTap:apply[k] }; });
+
+    const toast=S.toast;
+    return {
+      statePills,
+      isList:S.screen==='list', isForm:S.screen==='form',
+      search:S.search, onSearch:(e)=>this.setState({search:e.target.value}),
+      isEmpty:S.addresses.length===0, hasAddresses:S.addresses.length>0,
+      addressesVM, selectedLabel:selAddr?selAddr.label:'',
+      useCurrent:()=>this.setState({gpsOpen:true}), addNew:()=>this.addNew(), deliverHere:()=>this.toast('Delivering to '+(selAddr?selAddr.label:'')+' \u2713'),
+      // form
+      formTitle:S.editingId?'Edit address':'Add address details', saveCta:S.editingId?'Update address':'Save address',
+      mapArea:'Navrangpura, Ahmedabad', mapCity:'Gujarat 380009',
+      f, setFlat:(e)=>this.setF('flat',e.target.value), setFloor:(e)=>this.setF('floor',e.target.value), setBuilding:(e)=>this.setF('building',e.target.value), setArea:(e)=>this.setF('area',e.target.value), setLandmark:(e)=>this.setF('landmark',e.target.value), setCustom:(e)=>this.setF('custom',e.target.value),
+      typeVM, isOther:f.type==='other',
+      contactOn:f.contactOn, toggleContact:()=>this.setF('contactOn',!f.contactOn), contactTrack:f.contactOn?'#147D3A':'#D8CDBA', contactKnob:f.contactOn?'21px':'3px',
+      setRcvName:(e)=>this.setF('rcvName',e.target.value), setRcvPhone:(e)=>this.setF('rcvPhone',e.target.value),
+      backToList:()=>this.setState({screen:'list'}), saveAddress:()=>this.saveAddress(),
+      // delete
+      deleteOpen:!!S.deleteId, deleteLabel:(S.addresses.find(a=>a.id===S.deleteId)||{}).label||'', cancelDelete:()=>this.setState({deleteId:null}), confirmDelete:()=>this.confirmDelete(),
+      // gps
+      gpsOpen:S.gpsOpen, closeGps:()=>this.setState({gpsOpen:false}), grantGps:()=>{ this.setState({gpsOpen:false, screen:'form', editingId:null, form:{...S.form, flat:'', building:'', area:'Navrangpura', type:'home', custom:''}}); this.toast('Location detected','ok'); },
+      // toast
+      toastShow:!!toast, toastMsg:toast?toast.msg:'', toastIcon: toast&&toast.kind==='err'?'\u2715':'\u2713', toastBg: toast&&toast.kind==='err'?'#C22A1B':'#147D3A',
+    };
+  }
+  _restore(){ if(this._saved){ const s=this._saved; this._saved=null; return s; } return null; }
+}
+</script>
+</body>
+</html>

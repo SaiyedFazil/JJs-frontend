@@ -11,7 +11,9 @@ web-build/
 *.keystore
 package-lock.json
 src/uniwind-types.d.ts
-# Design handoff copy — kept byte-verbatim against the original, so it
-# alone is exempt from reformatting. The rest of docs/ is ordinary
-# Markdown and should be linted like any other source file.
+# Design handoff copies — kept byte-verbatim against the original, so they
+# alone are exempt from reformatting. support.js is the generated runtime
+# that Addresses.dc.html loads. The rest of docs/ is ordinary Markdown and
+# should be linted like any other source file.
 docs/design/menu-data.js
+docs/design/support.js
