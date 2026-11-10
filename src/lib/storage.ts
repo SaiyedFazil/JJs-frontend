@@ -1,6 +1,7 @@
 import { createMMKV } from 'react-native-mmkv';
 import type { StoredUserProfile } from '@/types/user.types';
 import type { NotificationPreferences } from '@/types/notification.types';
+import type { Address } from '@/types/address.types';
 
 /**
  * Global MMKV storage instance.
@@ -20,6 +21,7 @@ export const StorageKeys = {
   USER_PROFILE: 'user_profile', // renamed from user_data for clarity
   AVATAR_ID: 'avatar_id', // index into the preset avatar set — device-local
   NOTIFICATION_PREFS: 'notification_prefs', // which topics are on — device-local
+  ADDRESSES: 'addresses', // the last fetched address list — for instant first paint
 } as const;
 
 // ── Access Token ──────────────────────────────────────────────────────────────
@@ -92,6 +94,29 @@ export const getNotificationPrefs =
 export const setNotificationPrefs = (prefs: NotificationPreferences): void =>
   storage.set(StorageKeys.NOTIFICATION_PREFS, JSON.stringify(prefs));
 
+// ── Saved addresses ───────────────────────────────────────────────────────────
+/**
+ * The last address list the server sent. Not the source of truth — the
+ * server is — but it lets the Home header and the Cart show the customer's
+ * address the moment the app opens, while the list refetches. Cleared on
+ * logout: the next person on this device must not see it.
+ */
+export const getCachedAddresses = (): Address[] | undefined => {
+  const raw = storage.getString(StorageKeys.ADDRESSES);
+  if (!raw) {
+    return undefined;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Address[]) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const setCachedAddresses = (list: Address[]): void =>
+  storage.set(StorageKeys.ADDRESSES, JSON.stringify(list));
+
 // ── Session management ────────────────────────────────────────────────────────
 /**
  * Atomically wipe ALL auth data from persistent storage.
@@ -103,6 +128,7 @@ export const clearAuthData = (): void => {
   storage.remove(StorageKeys.USER_PROFILE);
   storage.remove(StorageKeys.AVATAR_ID);
   storage.remove(StorageKeys.NOTIFICATION_PREFS);
+  storage.remove(StorageKeys.ADDRESSES);
 };
 
 /**

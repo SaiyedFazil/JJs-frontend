@@ -35,7 +35,13 @@ jest.mock('../src/lib/api/session', () => {
   };
 });
 
+/** Signing out must also drop the cached server data (the address list). */
+jest.mock('../src/lib/query-client', () => ({
+  queryClient: { clear: jest.fn() },
+}));
+
 import * as storage from '../src/lib/storage';
+import { queryClient } from '../src/lib/query-client';
 import type { SessionHandlers } from '../src/lib/api/session';
 import { useAuthStore } from '../src/store/auth.store';
 import { useProfileStore } from '../src/store/profile.store';
@@ -155,6 +161,7 @@ describe('logout', () => {
 
     expect(mockLogout).toHaveBeenCalledTimes(1);
     expect(storage.clearAuthData).toHaveBeenCalledTimes(1);
+    expect(queryClient.clear).toHaveBeenCalledTimes(1);
     expect(useProfileStore.getState().avatarId).toBe(DEFAULT_AVATAR_ID);
     expect(useNotificationSettingsStore.getState().prefs).toEqual(
       DEFAULT_NOTIFICATION_PREFS,
@@ -178,6 +185,7 @@ describe('clearSession — the device-only sign-out', () => {
 
     expect(mockLogout).not.toHaveBeenCalled();
     expect(storage.clearAuthData).toHaveBeenCalledTimes(1);
+    expect(queryClient.clear).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toMatchObject({
       isAuthenticated: false,
       user: null,

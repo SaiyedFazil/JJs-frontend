@@ -12,6 +12,7 @@ import type { StoredUserProfile } from '@/types/user.types';
 import { AuthResponse } from '@/types/api.types';
 import { authApi } from '@/lib/api/auth/auth-api';
 import { registerSession } from '@/lib/api/session';
+import { queryClient } from '@/lib/query-client';
 import { useProfileStore } from '@/store/profile.store';
 import { useNotificationSettingsStore } from '@/store/notification-settings.store';
 
@@ -208,7 +209,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     useProfileStore.getState().reset();
     useNotificationSettingsStore.getState().reset();
 
-    // 3. Reset in-memory state — nothing personal remains in RAM either
+    // 3. Server data is personal too: the address list goes with the session.
+    queryClient.clear();
+
+    // 4. Reset in-memory state — nothing personal remains in RAM either
     set({
       isAuthenticated: false,
       user: null,

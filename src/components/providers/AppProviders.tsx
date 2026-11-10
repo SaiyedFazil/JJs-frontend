@@ -4,6 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { HeroUINativeProvider } from 'heroui-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { QueryProvider } from './QueryProvider';
 
 /**
  * Every app-wide provider, outermost first. App.tsx renders the app inside
@@ -38,7 +39,11 @@ export const AppProviders = ({ children }: { children: React.ReactNode }) => (
             },
           }}
         >
-          <View style={styles.container}>{children}</View>
+          {/* Inside HeroUI: a failed optimistic change is announced with
+              its toast. */}
+          <QueryProvider>
+            <View style={styles.container}>{children}</View>
+          </QueryProvider>
         </HeroUINativeProvider>
       </SafeAreaProvider>
     </KeyboardProvider>
