@@ -276,7 +276,9 @@ describe('checkoutBlocker', () => {
     expect(checkoutBlocker(current(unpinned))).toBe(
       'Pin your address to continue',
     );
-    expect(checkoutBlocker({ kind: 'none' })).toBe('Add an address to continue');
+    expect(checkoutBlocker({ kind: 'none' })).toBe(
+      'Add an address to continue',
+    );
     expect(checkoutBlocker({ kind: 'loading' })).toBe('Finding your address…');
     expect(checkoutBlocker({ kind: 'unavailable' })).toBe(
       'Choose an address to continue',
@@ -315,7 +317,11 @@ describe('buildAddressPatch', () => {
 
   it('sends null to clear, and the new value for a change', () => {
     const original = { ...home, floor: '3rd' };
-    const fields = { ...fieldsOf(original), floor: null, landmark: 'Near the park' };
+    const fields = {
+      ...fieldsOf(original),
+      floor: null,
+      landmark: 'Near the park',
+    };
 
     expect(buildAddressPatch(original, fields)).toEqual({
       floor: null,
@@ -339,7 +345,10 @@ describe('buildAddressPatch', () => {
   });
 
   it('turns Home into Other without inventing a custom name', () => {
-    const patch = buildAddressPatch(home, { ...fieldsOf(home), label: 'other' });
+    const patch = buildAddressPatch(home, {
+      ...fieldsOf(home),
+      label: 'other',
+    });
     expect(patch).toEqual({ label: 'other', coordinates: home.coordinates });
   });
 

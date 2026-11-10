@@ -83,7 +83,9 @@ describe('letters and digits', () => {
 
 describe('PIN code', () => {
   it('is six digits that do not start with 0', () => {
-    expect(errorFor('pinCode', '038000')).toBe('Enter a valid 6-digit PIN code');
+    expect(errorFor('pinCode', '038000')).toBe(
+      'Enter a valid 6-digit PIN code',
+    );
     expect(errorFor('pinCode', '38000')).toBe('Enter a valid 6-digit PIN code');
     expect(errorFor('pinCode', '380009')).toBeNull();
   });
@@ -97,7 +99,9 @@ describe('receiver', () => {
   it('checks the name and phone while the toggle is on', () => {
     const on = { contactOn: true };
     expect(errorFor('receiverName', 'A', on)).toBe("Enter the receiver's name");
-    expect(errorFor('receiverName', 'R2D2', on)).toBe("Enter the receiver's name");
+    expect(errorFor('receiverName', 'R2D2', on)).toBe(
+      "Enter the receiver's name",
+    );
     expect(errorFor('receiverName', 'Sunita Shah', on)).toBeNull();
     expect(errorFor('receiverPhone', '5820043310', on)).toBe(
       'Enter a valid 10-digit mobile number',

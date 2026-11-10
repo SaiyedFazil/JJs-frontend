@@ -12,7 +12,10 @@ jest.mock('../src/lib/api/api-client', () => ({
   },
 }));
 
-import { addressApi, addressFieldErrors } from '../src/lib/api/address/address-api';
+import {
+  addressApi,
+  addressFieldErrors,
+} from '../src/lib/api/address/address-api';
 import type { AddressPayload } from '../src/types/api.types';
 import type { NewAddress } from '../src/types/address.types';
 
@@ -191,7 +194,11 @@ describe('addressApi.update, makeDefault and remove', () => {
   it('sends snake_case, null to clear, and both coordinates', async () => {
     mockPatch.mockResolvedValue(ok(wireHome));
 
-    await addressApi.update(10, { floor: null, customLabel: null, coordinates });
+    await addressApi.update(10, {
+      floor: null,
+      customLabel: null,
+      coordinates,
+    });
 
     expect(mockPatch).toHaveBeenCalledWith('/user/address/10', {
       floor: null,
@@ -228,9 +235,20 @@ describe('addressFieldErrors', () => {
         status: 400,
         data: {
           errors: [
-            { property: 'address_line1', constraints: { isNotEmpty: 'Address line 1 is required' } },
-            { property: 'contact', constraints: { min: 'Contact number must be exactly 10 digits' } },
-            { property: 'latitude', constraints: { isDefined: 'Latitude is required: pin the address on the map' } },
+            {
+              property: 'address_line1',
+              constraints: { isNotEmpty: 'Address line 1 is required' },
+            },
+            {
+              property: 'contact',
+              constraints: { min: 'Contact number must be exactly 10 digits' },
+            },
+            {
+              property: 'latitude',
+              constraints: {
+                isDefined: 'Latitude is required: pin the address on the map',
+              },
+            },
           ],
         },
       },

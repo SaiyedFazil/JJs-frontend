@@ -118,11 +118,23 @@ export const homeHeaderCopy = (
 ): { caption: string; line: string; tone: 'normal' | 'alert' | 'quiet' } => {
   switch (c.kind) {
     case 'loading':
-      return { caption: 'Deliver to', line: 'Finding your address…', tone: 'quiet' };
+      return {
+        caption: 'Deliver to',
+        line: 'Finding your address…',
+        tone: 'quiet',
+      };
     case 'unavailable':
-      return { caption: 'Deliver to', line: 'Choose delivery address', tone: 'normal' };
+      return {
+        caption: 'Deliver to',
+        line: 'Choose delivery address',
+        tone: 'normal',
+      };
     case 'none':
-      return { caption: 'Deliver to', line: 'Add delivery address', tone: 'normal' };
+      return {
+        caption: 'Deliver to',
+        line: 'Add delivery address',
+        tone: 'normal',
+      };
     case 'address':
       return c.delivery === 'deliverable'
         ? {
@@ -156,7 +168,10 @@ export const menuBarCopy = (
             line: `Delivery to ${addressTitle(c.address)} · ${etaMinutes} min`,
             tone: 'normal',
           }
-        : { line: `Not delivering to ${addressTitle(c.address)}`, tone: 'alert' };
+        : {
+            line: `Not delivering to ${addressTitle(c.address)}`,
+            tone: 'alert',
+          };
   }
 };
 
@@ -200,7 +215,8 @@ export const toNewAddress = (
     isDefault,
   };
   const optional = {
-    customLabel: fields.label === 'other' ? present(fields.customLabel) : undefined,
+    customLabel:
+      fields.label === 'other' ? present(fields.customLabel) : undefined,
     floor: present(fields.floor),
     landmark: present(fields.landmark),
     formattedAddress: present(fields.formattedAddress),
@@ -215,9 +231,23 @@ export const toNewAddress = (
 };
 
 /** Editable fields whose emptied value is sent as null (the server clears it). */
-const CLEARABLE = ['floor', 'building', 'area', 'landmark', 'formattedAddress', 'placeId'] as const;
+const CLEARABLE = [
+  'floor',
+  'building',
+  'area',
+  'landmark',
+  'formattedAddress',
+  'placeId',
+] as const;
 /** Editable fields that are always filled. */
-const REQUIRED = ['name', 'contact', 'flat', 'city', 'state', 'pinCode'] as const;
+const REQUIRED = [
+  'name',
+  'contact',
+  'flat',
+  'city',
+  'state',
+  'pinCode',
+] as const;
 
 /**
  * An edit body: only the editable fields that changed, null to clear, and the
@@ -235,7 +265,10 @@ export const buildAddressPatch = (
 
   // A custom name goes only with Other; switching to Home or Office clears it
   // on the server, and sending one with them would be refused (422).
-  if (fields.label === 'other' && !same(fields.customLabel, original.customLabel)) {
+  if (
+    fields.label === 'other' &&
+    !same(fields.customLabel, original.customLabel)
+  ) {
     patch.customLabel = present(fields.customLabel) ?? null;
   }
 
@@ -243,7 +276,8 @@ export const buildAddressPatch = (
     if (fields[key] !== original[key]) out[key] = fields[key];
   }
   for (const key of CLEARABLE) {
-    if (!same(fields[key], original[key])) out[key] = present(fields[key]) ?? null;
+    if (!same(fields[key], original[key]))
+      out[key] = present(fields[key]) ?? null;
   }
   if (fields.locationSource !== original.locationSource) {
     patch.locationSource = fields.locationSource;

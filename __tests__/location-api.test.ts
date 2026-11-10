@@ -98,7 +98,11 @@ describe('locationApi.autocomplete', () => {
     );
     const signal = new AbortController().signal;
 
-    const suggestions = await locationApi.autocomplete('shanti apart', 'tok', signal);
+    const suggestions = await locationApi.autocomplete(
+      'shanti apart',
+      'tok',
+      signal,
+    );
 
     expect(mockGet).toHaveBeenCalledWith('/user/location/autocomplete', {
       params: { input: 'shanti apart', session_token: 'tok' },

@@ -30,11 +30,15 @@ const lookupFromWire = (payload: LocationLookupPayload): LocationLookup => ({
     city: payload.address.city,
     state: payload.address.state,
     pinCode:
-      payload.address.pin_code === null ? null : String(payload.address.pin_code),
+      payload.address.pin_code === null
+        ? null
+        : String(payload.address.pin_code),
   },
 });
 
-const suggestionFromWire = (payload: PlaceSuggestionPayload): PlaceSuggestion => ({
+const suggestionFromWire = (
+  payload: PlaceSuggestionPayload,
+): PlaceSuggestion => ({
   placeId: payload.place_id,
   primaryText: payload.primary_text,
   secondaryText: payload.secondary_text,
@@ -54,10 +58,12 @@ export const locationApi = {
     at: Coordinates,
     signal?: AbortSignal,
   ): Promise<LocationLookup> => {
-    const response = await apiClient.get<ProfileApiResponse<LocationLookupPayload>>(
-      ENDPOINTS.LOCATION.REVERSE_GEOCODE,
-      { params: { latitude: at.latitude, longitude: at.longitude }, signal },
-    );
+    const response = await apiClient.get<
+      ProfileApiResponse<LocationLookupPayload>
+    >(ENDPOINTS.LOCATION.REVERSE_GEOCODE, {
+      params: { latitude: at.latitude, longitude: at.longitude },
+      signal,
+    });
     return lookupFromWire(unwrap(response.data));
   },
 
@@ -67,10 +73,12 @@ export const locationApi = {
     sessionToken: string,
     signal?: AbortSignal,
   ): Promise<PlaceSuggestion[]> => {
-    const response = await apiClient.get<ProfileApiResponse<PlaceSuggestionPayload[]>>(
-      ENDPOINTS.LOCATION.AUTOCOMPLETE,
-      { params: { input, session_token: sessionToken }, signal },
-    );
+    const response = await apiClient.get<
+      ProfileApiResponse<PlaceSuggestionPayload[]>
+    >(ENDPOINTS.LOCATION.AUTOCOMPLETE, {
+      params: { input, session_token: sessionToken },
+      signal,
+    });
     return unwrap(response.data).map(suggestionFromWire);
   },
 
@@ -79,10 +87,11 @@ export const locationApi = {
     placeId: string,
     sessionToken?: string,
   ): Promise<LocationLookup> => {
-    const response = await apiClient.get<ProfileApiResponse<LocationLookupPayload>>(
-      ENDPOINTS.LOCATION.PLACE(placeId),
-      { params: { session_token: sessionToken } },
-    );
+    const response = await apiClient.get<
+      ProfileApiResponse<LocationLookupPayload>
+    >(ENDPOINTS.LOCATION.PLACE(placeId), {
+      params: { session_token: sessionToken },
+    });
     return lookupFromWire(unwrap(response.data));
   },
 };

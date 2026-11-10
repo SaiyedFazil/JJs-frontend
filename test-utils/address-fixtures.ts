@@ -44,7 +44,8 @@ export const office: Address = {
   area: 'Thaltej',
   pinCode: '380059',
   coordinates: { latitude: 23.0469, longitude: 72.5089 },
-  formattedAddress: 'Titanium Square, Thaltej, Ahmedabad, Gujarat 380059, India',
+  formattedAddress:
+    'Titanium Square, Thaltej, Ahmedabad, Gujarat 380059, India',
   placeId: 'ChIJoffice',
   isDefault: false,
   distanceKm: 3.4,

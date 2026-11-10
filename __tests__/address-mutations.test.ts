@@ -13,7 +13,10 @@ jest.mock('../src/lib/api/address/address-api', () => ({
   },
 }));
 
-const mockCache = { getCachedAddresses: jest.fn(), setCachedAddresses: jest.fn() };
+const mockCache = {
+  getCachedAddresses: jest.fn(),
+  setCachedAddresses: jest.fn(),
+};
 jest.mock('../src/lib/storage', () => ({
   getCachedAddresses: () => mockCache.getCachedAddresses(),
   setCachedAddresses: (list: unknown) => mockCache.setCachedAddresses(list),

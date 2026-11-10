@@ -6,7 +6,11 @@ import {
 } from '../src/lib/api/api-error';
 
 /** What api-client rejects with: the Axios error spread, plus the server's message. */
-const rejected = (status?: number, data?: unknown, message = 'Request failed') => ({
+const rejected = (
+  status?: number,
+  data?: unknown,
+  message = 'Request failed',
+) => ({
   message,
   ...(status === undefined ? {} : { response: { status, data } }),
 });

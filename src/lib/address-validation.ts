@@ -81,7 +81,10 @@ export const cleanPinCode = (value: string): string =>
  * An input's maxLength: the app's limit, grown to fit a longer saved value
  * (otherwise Android would cut it on screen), never past the server's limit.
  */
-export const inputLimit = (field: TextLimitKey, saved?: string | null): number =>
+export const inputLimit = (
+  field: TextLimitKey,
+  saved?: string | null,
+): number =>
   Math.min(
     Math.max(TEXT_LIMITS[field].max, saved?.length ?? 0),
     TEXT_LIMITS[field].server,

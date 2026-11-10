@@ -43,7 +43,12 @@ export const isRetryable = (error: unknown): boolean => {
 export const validationErrors = (error: unknown): Record<string, string> => {
   if (errorStatus(error) !== 400) return {};
   const data = asRejection(error).response?.data as
-    | { errors?: { property?: unknown; constraints?: Record<string, unknown> }[] }
+    | {
+        errors?: {
+          property?: unknown;
+          constraints?: Record<string, unknown>;
+        }[];
+      }
     | undefined;
 
   const out: Record<string, string> = {};
@@ -51,7 +56,11 @@ export const validationErrors = (error: unknown): Record<string, string> => {
     const first = Object.values(entry.constraints ?? {}).find(
       (value): value is string => typeof value === 'string',
     );
-    if (typeof entry.property === 'string' && first && !(entry.property in out)) {
+    if (
+      typeof entry.property === 'string' &&
+      first &&
+      !(entry.property in out)
+    ) {
       out[entry.property] = first;
     }
   }
