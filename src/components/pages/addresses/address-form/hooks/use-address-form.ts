@@ -11,18 +11,11 @@ import {
 import type { TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  FALLBACK_CENTER,
-  LOOKUP_MIN_MOVE_M,
-  LOOKUP_SETTLE_MS,
-} from '@/constants/map';
 import { useAddressMutations } from '@/hooks/use-addresses';
 import { useAppToast } from '@/hooks/use-app-toast';
-import { useDeviceLocation } from '@/hooks/use-device-location';
 import { useGoBackWithToast } from '@/hooks/use-route-toast';
 import { addressFieldErrors } from '@/lib/api/address/address-api';
 import { errorMessage } from '@/lib/api/api-error';
-import { locationApi } from '@/lib/api/location/location-api';
 import {
   buildAddressPatch,
   isUsableOwnPhone,
@@ -35,33 +28,28 @@ import {
   canSave,
   firstErrorField,
   initialFormState,
-  needsLookupAt,
+  isAreaLocked,
   toAddressFields,
   visibleFields,
   type Owner,
 } from '@/lib/address-form-state';
 import { cleanText, validateAddressForm } from '@/lib/address-validation';
-import { metersBetween } from '@/lib/geo';
 import { useAuthStore } from '@/store/auth.store';
 import type {
   Address,
   AddressLabel,
-  Coordinates,
   FieldErrors,
   FormFieldKey,
-  LocationSource,
 } from '@/types/address.types';
 import type { MainStackParamList } from '@/types/navigation.types';
-import { useLocationFlow } from '../../hooks/use-location-flow';
-import type { PinMapHandle } from '../components/PinMap';
 
 type Navigation = NativeStackNavigationProp<MainStackParamList, 'AddressForm'>;
 
 /**
- * The address form's behaviour (spec section 2): where the map opens, when
- * the pinned spot is looked up, applying a search pick, Locate me, and
- * saving. Every decision about values and errors is in the pure
- * address-form-state reducer; this hook owns the map, timers and requests.
+ * The address form's behaviour (spec section 2): the spot confirmed on the
+ * map picker, Change, the fields and saving. Every decision about values and
+ * errors is in the pure address-form-state reducer; this hook owns the
+ * navigation and the requests.
  */
 export const useAddressForm = ({
   params,
@@ -72,7 +60,6 @@ export const useAddressForm = ({
   address: Address | undefined;
 }) => {
   const navigation = useNavigation<Navigation>();
-  const device = useDeviceLocation();
   const toast = useAppToast();
   const goBackWithToast = useGoBackWithToast();
   const { create, update } = useAddressMutations();
@@ -90,25 +77,22 @@ export const useAddressForm = ({
     [user],
   );
 
-  const [state, dispatch] = useReducer(addressFormReducer, undefined, () =>
-    initialFormState({ address, owner }),
-  );
+  const [state, dispatch] = useReducer(addressFormReducer, undefined, () => {
+    const opening = initialFormState({ address, owner });
+    // An add opens on the spot confirmed on the map picker.
+    return params?.picked
+      ? addressFormReducer(opening, {
+          type: 'placePicked',
+          place: params.picked,
+        })
+      : opening;
+  });
   const [isSaving, setSaving] = useState(false);
 
   // Read inside async callbacks, which would otherwise see a stale render.
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const initialCenter = useMemo<Coordinates>(() => {
-    if (params?.picked) return params.picked.lookup.coordinates;
-    if (address?.coordinates) return address.coordinates;
-    if (params?.start?.kind === 'fix') return params.start.at;
-    return FALLBACK_CENTER;
-    // The map's opening view: fixed for the life of the screen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const mapRef = useRef<PinMapHandle>(null);
   const fieldRefs = useMemo(
     () =>
       Object.fromEntries(
@@ -117,183 +101,39 @@ export const useAddressForm = ({
     [],
   );
 
-  // ── Lookups ────────────────────────────────────────────────────────────────
-  const controller = useRef<AbortController | null>(null);
-  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** The app's own last move: its settle is not a customer drag. */
-  const expectedSettle = useRef<Coordinates | null>(null);
-  /** The customer has placed the pin themselves: a late GPS fix must not move it. */
-  const pinTaken = useRef(false);
-
-  const runLookup = useCallback((at: Coordinates) => {
-    controller.current?.abort();
-    const request = new AbortController();
-    controller.current = request;
-    dispatch({ type: 'lookupStarted', at });
-    locationApi.reverseGeocode(at, request.signal).then(
-      lookup => {
-        if (!request.signal.aborted)
-          dispatch({ type: 'lookupSucceeded', lookup });
-      },
-      error => {
-        if (!request.signal.aborted) {
-          dispatch({
-            type: 'lookupFailed',
-            at,
-            message: errorMessage(error, "Couldn't look up the address"),
-          });
-        }
-      },
-    );
-  }, []);
-
-  /**
-   * Sends the settled spot's request once the map has been still for a
-   * moment — if the reducer is still waiting on that spot (it put the lookup
-   * on hold there when the map settled), so the two never disagree.
-   */
-  const scheduleLookup = useCallback(
-    (at: Coordinates) => {
-      if (settleTimer.current) clearTimeout(settleTimer.current);
-      settleTimer.current = setTimeout(() => {
-        const { lookup } = stateRef.current;
-        if (lookup.status === 'loading' && metersBetween(lookup.at, at) < 1) {
-          runLookup(at);
-        }
-      }, LOOKUP_SETTLE_MS);
-    },
-    [runLookup],
-  );
-
-  /** Moves the map, unless it is already there (its settle wouldn't come). */
-  const moveTo = useCallback(
-    (at: Coordinates) => {
-      const current = stateRef.current.pin ?? initialCenter;
-      if (metersBetween(current, at) < LOOKUP_MIN_MOVE_M) return;
-      expectedSettle.current = at;
-      mapRef.current?.moveTo(at);
-    },
-    [initialCenter],
-  );
-
-  /** The app places the pin at a real position (a GPS fix) and looks it up. */
-  const place = useCallback(
-    (at: Coordinates, source: LocationSource, approximate = false) => {
-      // A drag's lookup still waiting to be sent would otherwise land last.
-      if (settleTimer.current) clearTimeout(settleTimer.current);
-      moveTo(at);
-      dispatch({ type: 'pinPlaced', at, source, approximate });
-      runLookup(at);
-    },
-    [moveTo, runLookup],
-  );
-
-  // Where the map opens.
-  // - An edit with a pin: nothing — no automatic lookup, so the saved
-  //   building and area aren't replaced.
-  // - "Enter address manually": the fallback centre, as a view only. There is
-  //   no pin until the customer moves the map, taps Locate me, or searches.
-  // - Otherwise a silent GPS fix. An add pins it (it's where they are); an old
-  //   address with no pin only moves the view there, since the customer may
-  //   be somewhere else — they settle the pin themselves before saving.
-  useEffect(() => {
-    if (params?.picked || address?.coordinates) return;
-    const start = params?.start ?? { kind: 'device' };
-    if (start.kind === 'fix') {
-      place(start.at, 'gps', start.approximate);
-      return;
-    }
-    if (start.kind === 'fallback') return;
-
-    const pinsTheFix = !address;
-    let cancelled = false;
-    dispatch({ type: 'locatingStarted' });
-    const settle = (fix: { at: Coordinates; approximate: boolean } | null) => {
-      if (cancelled) return;
-      if (fix && !pinTaken.current) {
-        if (pinsTheFix) {
-          place(fix.at, 'gps', fix.approximate);
-          return;
-        }
-        moveTo(fix.at);
-      }
-      dispatch({ type: 'locatingEnded' });
-    };
-    device.locate().then(
-      outcome => settle(outcome.kind === 'fix' ? outcome.fix : null),
-      () => settle(null),
-    );
-    return () => {
-      cancelled = true;
-    };
-    // Once, on open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // A search pick: on open, or back from Change. Applied once, then cleared.
+  // ── The location ───────────────────────────────────────────────────────────
+  // A new spot from Change arrives as `picked`: applied once, then cleared.
+  // The one the form opened on is already in its first state.
   const picked = params?.picked;
+  const openedOn = useRef(params?.picked);
   useEffect(() => {
     if (!picked) return;
-    pinTaken.current = true;
-    controller.current?.abort();
-    if (settleTimer.current) clearTimeout(settleTimer.current);
-    moveTo(picked.lookup.coordinates);
-    dispatch({ type: 'placePicked', place: picked });
+    if (picked !== openedOn.current) {
+      dispatch({ type: 'placePicked', place: picked });
+    }
+    openedOn.current = undefined;
     navigation.setParams({ picked: undefined });
-  }, [moveTo, navigation, picked]);
+  }, [navigation, picked]);
 
-  useEffect(
-    () => () => {
-      controller.current?.abort();
-      if (settleTimer.current) clearTimeout(settleTimer.current);
-    },
-    [],
-  );
+  /**
+   * Change: the map picker, over the form, on the current spot. Its Confirm
+   * brings the new spot back here, so nothing typed is lost.
+   */
+  const changeLocation = useCallback(() => {
+    const { pin, locationSource } = stateRef.current;
+    navigation.push('LocationPicker', {
+      start: pin
+        ? { kind: 'pin', at: pin, source: locationSource }
+        : { kind: 'device' },
+      returnTo: 'form',
+    });
+  }, [navigation]);
 
-  /** A drag began: Save waits, and a late GPS fix must not move the map. */
-  const onDragStart = useCallback(() => {
-    pinTaken.current = true;
-    if (!stateRef.current.dragging) dispatch({ type: 'dragStarted' });
-  }, []);
-
-  const onMapSettled = useCallback(
-    (center: Coordinates, isGesture: boolean) => {
-      const endDrag = () => {
-        if (stateRef.current.dragging) dispatch({ type: 'dragEnded' });
-      };
-      const expected = expectedSettle.current;
-      if (expected && metersBetween(center, expected) < LOOKUP_MIN_MOVE_M) {
-        expectedSettle.current = null;
-        endDrag();
-        return;
-      }
-      if (!isGesture) {
-        endDrag();
-        return;
-      }
-      pinTaken.current = true;
-      if (needsLookupAt(stateRef.current, center)) {
-        // The old spot's request is stale the moment the map settles here.
-        controller.current?.abort();
-        scheduleLookup(center);
-      }
-      dispatch({ type: 'mapMoved', at: center });
-    },
-    [scheduleLookup],
-  );
-
-  const retryLookup = useCallback(() => {
-    const pin = stateRef.current.pin;
-    if (pin) runLookup(pin);
-  }, [runLookup]);
-
-  const locateFlow = useLocationFlow({
-    onFix: fix => {
-      pinTaken.current = true;
-      place(fix.at, 'gps', fix.approximate);
-    },
-    onManual: () => {},
-  });
+  /** An add began on the map picker, which is still beneath the form. */
+  const pickerIsBeneath = useCallback(() => {
+    const nav = navigation.getState();
+    return nav.routes[nav.index - 1]?.name === 'LocationPicker';
+  }, [navigation]);
 
   // ── Fields ─────────────────────────────────────────────────────────────────
   const setField = useCallback(
@@ -353,7 +193,8 @@ export const useAddressForm = ({
           current.lookup.status === 'done' &&
           current.lookup.lookup.isServiceable;
         await create.mutateAsync(toNewAddress(fields, deliverable));
-        goBackWithToast('Address saved');
+        // Past the picker too, to the screen the add began on.
+        goBackWithToast('Address saved', pickerIsBeneath() ? 2 : 1);
       }
     } catch (error) {
       const fieldErrors = addressFieldErrors(error);
@@ -376,6 +217,7 @@ export const useAddressForm = ({
     goBackWithToast,
     isSaving,
     owner,
+    pickerIsBeneath,
     toast,
     update,
   ]);
@@ -396,18 +238,19 @@ export const useAddressForm = ({
     state,
     show: visibleFields(state),
     card: areaCard(state),
+    /** The full address under the location card's title. */
+    formattedAddress: state.formattedAddress,
     outOfZoneKm,
-    initialCenter,
-    mapRef,
+    /** The area is the map's: shown, but not typed in. */
+    areaLocked: isAreaLocked(state),
     fieldRefs,
     setField,
     blurField,
     setLabel,
     toggleContact,
-    onMapSettled,
-    onDragStart,
-    retryLookup,
-    locateFlow,
+    /** Sent as the contact while contact details are off. */
+    owner,
+    changeLocation,
     save,
     isSaving,
     canSave: canSave(state) && !isSaving,

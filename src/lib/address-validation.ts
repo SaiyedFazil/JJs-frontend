@@ -42,9 +42,9 @@ export interface ValidationContext {
   saved?: Partial<Record<FormFieldKey, string>>;
 }
 
-export const FIELD_MESSAGES = {
+const FIELD_MESSAGES = {
   flat: 'Enter your flat or house number',
-  building: 'Enter your building or apartment name',
+  building: 'Enter your building or locality name',
   area: 'Enter your area or street',
   city: 'Enter your city',
   state: 'Enter your state',

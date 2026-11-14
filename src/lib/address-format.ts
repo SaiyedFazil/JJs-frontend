@@ -69,7 +69,7 @@ export const formatPhone = (digits: string): string =>
  * takes only a 10-digit number, and only +91 numbers are delivered to.
  */
 export const isUsableOwnPhone = (countryCode: string, phone: string): boolean =>
-  countryCode === '+91' && /^[6-9][0-9]{9}$/.test(phone);
+  countryCode === '+91' && /^[1-9][0-9]{9}$/.test(phone);
 
 /** "Sunita Shah · +91 99250 11882", only when someone else receives the order. */
 export const receiverLine = (a: Address, ownPhone: string): string | null =>

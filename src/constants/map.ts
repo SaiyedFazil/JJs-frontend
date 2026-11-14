@@ -15,8 +15,11 @@ export const FALLBACK_CENTER = {
 /** Street level: about 400 m across. */
 export const STREET_DELTA = 0.004;
 
-/** The map's height above the address form, as designed. */
-export const MAP_HEIGHT = 280;
+/**
+ * Area level, about 5 km across: the picker's opening view when there is no
+ * spot to show yet, so no single place looks chosen.
+ */
+export const AREA_DELTA = 0.05;
 
 /** How long the map must be still before the spot is looked up. */
 export const LOOKUP_SETTLE_MS = 400;

@@ -4,19 +4,21 @@ import type {
 } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { Coordinates, PickedPlace } from './address.types';
+import type { Coordinates, LocationSource, PickedPlace } from './address.types';
 
 /** Where the address list was opened from: it goes back there with its toast. */
 export type AddressesOrigin = 'home' | 'menu' | 'cart' | 'profile';
 
-/** Where the address form's map opens when adding (or pinning an old address). */
-export type FormStart =
+/** Where the map picker opens. */
+export type PickerStart =
   /** Try a silent GPS fix; the kitchen-centred fallback if there is none. */
   | { kind: 'device' }
   /** "Enter address manually": the fallback centre, no GPS. */
   | { kind: 'fallback' }
   /** A fix the caller already has, from "Use current location". */
-  | { kind: 'fix'; at: Coordinates; approximate: boolean };
+  | { kind: 'fix'; at: Coordinates; approximate: boolean }
+  /** The form's current spot, from its Change: pinned and looked up again. */
+  | { kind: 'pin'; at: Coordinates; source: LocationSource };
 
 /**
  * Every navigator's param list, in one place. Screens import their types
@@ -89,13 +91,20 @@ export type MainStackParamList = {
    */
   Addresses: { from: AddressesOrigin; toast?: string };
   /**
-   * Add (no `addressId`) or edit an address on the map. `picked` is a search
-   * result: it opens an add at that place, or arrives back from Change.
+   * Add (no `addressId`) or edit an address. `picked` is a spot confirmed on
+   * the map picker, with its lookup: an add opens with one, and the form's
+   * Change brings a new one back.
    */
-  AddressForm:
-    { addressId?: number; start?: FormStart; picked?: PickedPlace } | undefined;
-  /** Place search, opened from the list's search field or the form's Change. */
-  LocationSearch: { returnTo: 'list' | 'form' };
+  AddressForm: { addressId?: number; picked?: PickedPlace } | undefined;
+  /**
+   * Choosing the spot on a full map, with search, a fixed pin and "Confirm &
+   * proceed". Every add starts here, and confirming opens the form; from the
+   * form's Change (`returnTo: 'form'`) confirming goes back to that form.
+   * `focusSearch` opens it with the search field ready to type.
+   */
+  LocationPicker:
+    | { start?: PickerStart; focusSearch?: boolean; returnTo?: 'form' }
+    | undefined;
   /** Order history & reorder, opened from the Profile tab's "My Orders" row. */
   MyOrders: undefined;
   /** One order's receipt, opened from a card in My Orders. */

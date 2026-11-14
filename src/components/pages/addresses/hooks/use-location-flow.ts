@@ -10,6 +10,8 @@ import type { SheetVariant } from '../components/LocationPermissionSheet';
 export interface LocationFlow {
   /** Find the device: at once if allowed, otherwise through the sheet. */
   start: () => void;
+  /** Opens the sheet on its own: a silent attempt already found it needed. */
+  prompt: (variant: SheetVariant) => void;
   /** A fix is being found (the sheet's own Allow shows its spinner there). */
   isLocating: boolean;
   /** Props for LocationPermissionSheet while it is open, else null. */
@@ -24,8 +26,8 @@ export interface LocationFlow {
 
 /**
  * "Use current location" and "Locate me": the explanation sheet, Android's
- * prompt, and the blocked and location-off dead ends, shared by the list,
- * the form and search. `onManual` is "Enter address manually".
+ * prompt, and the blocked and location-off dead ends, shared by the list and
+ * the map picker. `onManual` is "Enter address manually".
  */
 export const useLocationFlow = ({
   onFix,
@@ -130,5 +132,10 @@ export const useLocationFlow = ({
     };
   }, [close, couldNotLocate, device, isBusy, onManual, settle, variant]);
 
-  return { start, isLocating, sheet };
+  const prompt = useCallback((next: SheetVariant) => {
+    setBusy(false);
+    setVariant(next);
+  }, []);
+
+  return { start, prompt, isLocating, sheet };
 };

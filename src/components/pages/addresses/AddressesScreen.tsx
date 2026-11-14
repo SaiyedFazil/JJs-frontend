@@ -15,14 +15,7 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, MapPin, Search, Trash2 } from 'lucide-react-native';
-import {
-  EmptyState,
-  ErrorState,
-  Icon,
-  SkeletonCard,
-  Text,
-  Toast,
-} from '@/components/ui';
+import { ErrorState, Icon, SkeletonCard, Text, Toast } from '@/components/ui';
 import { ConfirmDialog } from '@/components/custom/ConfirmDialog';
 import { useAddresses, useAddressMutations } from '@/hooks/use-addresses';
 import { useRouteToast } from '@/hooks/use-route-toast';
@@ -36,6 +29,7 @@ import type { Address } from '@/types/address.types';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { AddressActionRow } from './components/AddressActionRow';
 import { AddressCard } from './components/AddressCard';
+import { EmptyAddresses } from './components/EmptyAddresses';
 import { LocationPermissionSheet } from './components/LocationPermissionSheet';
 import { StickyActionBar } from './components/StickyActionBar';
 import { useLocationFlow } from './hooks/use-location-flow';
@@ -105,17 +99,18 @@ export const AddressesScreen = () => {
     }
   }, [list]);
 
+  // Every add starts on the map picker; the form opens from its Confirm.
   const location = useLocationFlow({
     onFix: fix =>
-      navigation.navigate('AddressForm', {
+      navigation.navigate('LocationPicker', {
         start: { kind: 'fix', at: fix.at, approximate: fix.approximate },
       }),
     onManual: () =>
-      navigation.navigate('AddressForm', { start: { kind: 'fallback' } }),
+      navigation.navigate('LocationPicker', { start: { kind: 'fallback' } }),
   });
 
   const addNew = () =>
-    navigation.navigate('AddressForm', { start: { kind: 'device' } });
+    navigation.navigate('LocationPicker', { start: { kind: 'device' } });
 
   const handleCardPress = (address: Address) => {
     const status = deliveryStatusOf(address);
@@ -166,26 +161,7 @@ export const AddressesScreen = () => {
       );
     }
     if (!list || list.length === 0) {
-      return (
-        <View className="py-10">
-          <EmptyState
-            icon={
-              <View className="mb-2 h-22 w-22 items-center justify-center rounded-pill bg-sunken">
-                <Icon
-                  icon={MapPin}
-                  className="text-empty-glyph"
-                  size={42}
-                  strokeWidth={1.6}
-                />
-              </View>
-            }
-            title="No saved addresses yet"
-            message="Add your first delivery address so we know where to bring the smoky goodness."
-            actionLabel="Add an address"
-            onAction={addNew}
-          />
-        </View>
-      );
+      return <EmptyAddresses onAdd={addNew} />;
     }
     return (
       <View>
@@ -247,7 +223,10 @@ export const AddressesScreen = () => {
 
           <TouchableOpacity
             onPress={() =>
-              navigation.navigate('LocationSearch', { returnTo: 'list' })
+              navigation.navigate('LocationPicker', {
+                start: { kind: 'device' },
+                focusSearch: true,
+              })
             }
             activeOpacity={0.85}
             accessibilityRole="search"

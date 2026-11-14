@@ -44,7 +44,7 @@ const errorFor = (
 describe('required fields', () => {
   it.each([
     ['flat', 'Enter your flat or house number'],
-    ['building', 'Enter your building or apartment name'],
+    ['building', 'Enter your building or locality name'],
     ['area', 'Enter your area or street'],
   ] as const)('%s needs a value', (field, message) => {
     expect(errorFor(field, '')).toBe(message);

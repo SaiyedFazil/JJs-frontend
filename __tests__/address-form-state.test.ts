@@ -4,6 +4,7 @@ import {
   canSave,
   firstErrorField,
   initialFormState,
+  isAreaLocked,
   toAddressFields,
   visibleFields,
   type AddressFormAction,
@@ -77,6 +78,58 @@ describe('initial state', () => {
   });
 });
 
+describe('contact details', () => {
+  const setLabel = (label: 'home' | 'work' | 'other'): AddressFormAction => ({
+    type: 'setLabel',
+    label,
+  });
+
+  it('are off for Home and Office, and on for Other', () => {
+    expect(fresh().values.contactOn).toBe(false);
+    expect(run(fresh(), setLabel('other')).values.contactOn).toBe(true);
+    expect(
+      run(fresh(), setLabel('other'), setLabel('work')).values.contactOn,
+    ).toBe(false);
+  });
+
+  it("take each label's default again when the label changes", () => {
+    const flipped = run(fresh(), { type: 'toggleContact' });
+    expect(flipped.values.contactOn).toBe(true);
+    expect(run(flipped, setLabel('work')).values.contactOn).toBe(false);
+    const offForOther = run(fresh(), setLabel('other'), {
+      type: 'toggleContact',
+    });
+    expect(offForOther.values.contactOn).toBe(false);
+    expect(run(offForOther, setLabel('other')).values.contactOn).toBe(true);
+  });
+
+  it("stay on for every label when the customer's own number won't do", () => {
+    const state = run(
+      initialFormState({ owner: { ...owner, phoneUsable: false } }),
+      setLabel('other'),
+      setLabel('home'),
+    );
+    expect(state.values.contactOn).toBe(true);
+  });
+
+  it('open an edit on its saved choice, then follow the label', () => {
+    const theirs = initialFormState({ address: moms, owner });
+    expect(theirs.values.contactOn).toBe(true);
+    expect(run(theirs, setLabel('home')).values.contactOn).toBe(false);
+    const own = initialFormState({ address: home, owner });
+    expect(own.values.contactOn).toBe(false);
+    expect(run(own, setLabel('other')).values.contactOn).toBe(true);
+  });
+
+  it("drop the receiver's errors when they turn off", () => {
+    const state = run(fresh(), setLabel('other'), { type: 'validate' });
+    expect(state.errors.receiverName).toBeDefined();
+    const home_ = run(state, setLabel('home'));
+    expect(home_.errors.receiverName).toBeUndefined();
+    expect(home_.errors.receiverPhone).toBeUndefined();
+  });
+});
+
 describe('typing', () => {
   it('keeps a pasted phone and PIN to their digits', () => {
     const state = run(
@@ -110,13 +163,13 @@ describe('typing', () => {
 });
 
 describe('lookups', () => {
-  it('fills untouched building and area, and the city, state and PIN', () => {
+  it('fills the area, city, state and PIN, and leaves the building to the customer', () => {
     const state = run(lookingUpA(), {
       type: 'lookupSucceeded',
       lookup: lookupAt(A),
     });
     expect(state.values).toMatchObject({
-      building: 'Shanti Apartments',
+      building: '',
       area: 'MG Road, Navrangpura',
       city: 'Ahmedabad',
       state: 'Gujarat',
@@ -125,7 +178,7 @@ describe('lookups', () => {
     expect(state.placeId).toBe('ChIJshanti');
   });
 
-  it('never overwrites a field the customer typed in', () => {
+  it('never touches a building the customer typed in', () => {
     const state = run(
       lookingUpA(),
       { type: 'edit', field: 'building', value: 'Rose Villa' },
@@ -154,9 +207,9 @@ describe('lookups', () => {
   it("cuts a lookup's value to the field's limit", () => {
     const state = run(lookingUpA(), {
       type: 'lookupSucceeded',
-      lookup: lookupAt(A, { building: 'x'.repeat(200) }),
+      lookup: lookupAt(A, { street: null, area: 'x'.repeat(300) }),
     });
-    expect(state.values.building).toHaveLength(150);
+    expect(state.values.area).toHaveLength(255);
   });
 
   it('ignores an answer for a spot the map has already left', () => {
@@ -219,6 +272,78 @@ describe('where the pin came from', () => {
       title: 'Titanium Square',
       subtitle: 'Gujarat 380009',
     });
+  });
+});
+
+describe('a spot confirmed on the map picker', () => {
+  it('keeps where its pin came from', () => {
+    const state = run(fresh(), {
+      type: 'placePicked',
+      place: { lookup: lookupAt(B), name: '', source: 'map' },
+    });
+    expect(state.locationSource).toBe('map');
+    expect(state.pin).toEqual(B);
+    // No place name: the card names the area instead.
+    expect(areaCard(state)).toMatchObject({ title: 'Navrangpura, Ahmedabad' });
+  });
+});
+
+describe('the area from the map', () => {
+  const lookedUp = (overrides?: Parameters<typeof lookupAt>[1]) =>
+    run(lookingUpA(), {
+      type: 'lookupSucceeded',
+      lookup: lookupAt(A, overrides),
+    });
+
+  it('is locked when the lookup named the street or area', () => {
+    const state = lookedUp();
+    expect(state.values.area).toBe('MG Road, Navrangpura');
+    expect(isAreaLocked(state)).toBe(true);
+  });
+
+  it('ignores typing while it is locked', () => {
+    const state = run(lookedUp(), {
+      type: 'edit',
+      field: 'area',
+      value: 'Somewhere else',
+    });
+    expect(state.values.area).toBe('MG Road, Navrangpura');
+  });
+
+  it('replaces what was typed when the next spot is named', () => {
+    const typed = run(
+      lookedUp({ street: null, area: null }),
+      { type: 'edit', field: 'area', value: 'Old Lane' },
+      { type: 'validate' },
+    );
+    expect(isAreaLocked(typed)).toBe(false);
+    const picked = run(typed, {
+      type: 'placePicked',
+      place: { lookup: lookupAt(B), name: '' },
+    });
+    expect(picked.values.area).toBe('MG Road, Navrangpura');
+    expect(picked.errors.area).toBeUndefined();
+    expect(isAreaLocked(picked)).toBe(true);
+  });
+
+  it('can be typed when the spot has no street or area', () => {
+    const state = lookedUp({ street: null, area: null });
+    expect(isAreaLocked(state)).toBe(false);
+    const typed = run(state, { type: 'edit', field: 'area', value: 'Lane 4' });
+    expect(typed.values.area).toBe('Lane 4');
+  });
+
+  it("stays typeable when the map's value wouldn't pass", () => {
+    expect(isAreaLocked(lookedUp({ street: null, area: 'X' }))).toBe(false);
+  });
+
+  it("is locked on an edit's saved area until the location changes", () => {
+    expect(isAreaLocked(initialFormState({ address: home, owner }))).toBe(true);
+    const noArea = initialFormState({
+      address: { ...home, area: null },
+      owner,
+    });
+    expect(isAreaLocked(noArea)).toBe(false);
   });
 });
 
@@ -368,7 +493,7 @@ describe('the map settling somewhere new', () => {
       { type: 'mapMoved', at: B },
       {
         type: 'lookupSucceeded',
-        lookup: lookupAt(B, { building: null, street: null, area: null }),
+        lookup: lookupAt(B, { street: null, area: null }),
       },
     );
     expect(state.values.building).toBe('Maison Residency');

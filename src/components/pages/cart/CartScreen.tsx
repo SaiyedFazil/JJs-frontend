@@ -216,7 +216,7 @@ export const CartScreen = () => {
           onChange={() => navigation.navigate('Addresses', { from: 'cart' })}
           onPin={addressId => navigation.navigate('AddressForm', { addressId })}
           onAdd={() =>
-            navigation.navigate('AddressForm', { start: { kind: 'device' } })
+            navigation.navigate('LocationPicker', { start: { kind: 'device' } })
           }
           onRetry={refetchAddress}
         />

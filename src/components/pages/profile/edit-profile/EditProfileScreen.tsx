@@ -7,7 +7,7 @@ import { ChevronLeft } from 'lucide-react-native';
 import { FormScreen, Icon, Text, TextField } from '@/components/ui';
 import { useProfileStore } from '@/store/profile.store';
 import type { ProfileStackParamList } from '@/types/navigation.types';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from '@/components/custom/Avatar';
 import { AvatarSheet } from '../components/AvatarSheet';
 import { PillButton } from '@/components/custom/PillButton';
 import { VerifiedChip } from '../components/VerifiedChip';

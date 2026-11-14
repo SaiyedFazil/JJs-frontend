@@ -114,8 +114,10 @@ describe('formatDistance and formatPhone', () => {
 });
 
 describe('isUsableOwnPhone', () => {
-  it('accepts only an Indian 10-digit number', () => {
+  it('accepts a +91 number the server takes: 10 digits, no leading 0', () => {
     expect(isUsableOwnPhone('+91', '9820043310')).toBe(true);
+    expect(isUsableOwnPhone('+91', '1234567890')).toBe(true);
+    expect(isUsableOwnPhone('+91', '0123456789')).toBe(false);
     expect(isUsableOwnPhone('+91', '12345')).toBe(false);
     expect(isUsableOwnPhone('+1', '9820043310')).toBe(false);
   });

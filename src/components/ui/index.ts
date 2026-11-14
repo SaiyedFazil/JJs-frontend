@@ -16,6 +16,9 @@ export type { ButtonProps, ButtonVariant, ButtonSize } from './Button';
 export { TextField } from './TextField';
 export type { TextFieldProps } from './TextField';
 
+export { FloatingLabelField } from './FloatingLabelField';
+export type { FloatingLabelFieldProps } from './FloatingLabelField';
+
 export { OtpInput } from './OtpInput';
 export type { OtpInputProps } from './OtpInput';
 

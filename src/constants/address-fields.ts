@@ -34,6 +34,5 @@ export const PIN_CODE_DIGITS = 6;
 export const PHONE_INPUT_MAX = 16;
 export const PIN_CODE_INPUT_MAX = 10;
 
-/** The backend's autocomplete takes 3–200 characters. */
-export const SEARCH_MIN_CHARS = 3;
+/** The backend's autocomplete takes 1–200 characters. */
 export const SEARCH_MAX_CHARS = 200;

@@ -104,7 +104,6 @@ export const lookupAt = (
           formattedAddress:
             'Shanti Apartments, MG Road, Navrangpura, Ahmedabad, Gujarat 380009, India',
           placeId: 'ChIJshanti',
-          building: 'Shanti Apartments',
           street: 'MG Road',
           area: 'Navrangpura',
           city: 'Ahmedabad',

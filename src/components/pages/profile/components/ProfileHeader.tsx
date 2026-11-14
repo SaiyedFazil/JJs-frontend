@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pencil } from 'lucide-react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Icon, Text, RadialGlow, LinearFill, useToken } from '@/components/ui';
-import { Avatar } from './Avatar';
+import { Avatar } from '@/components/custom/Avatar';
 import { VerifiedChip } from './VerifiedChip';
 import { PillButton } from '@/components/custom/PillButton';
 

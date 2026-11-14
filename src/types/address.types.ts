@@ -113,11 +113,10 @@ export interface AddressPatch {
   locationSource?: LocationSource;
 }
 
-/** The address Google found at a pin or a place, split into the form's parts. */
+/** The address Google found at a pin or a place: what the form and the picker use of it. */
 export interface LookedUpPlace {
   formattedAddress: string | null;
   placeId: string | null;
-  building: string | null;
   street: string | null;
   area: string | null;
   city: string | null;
@@ -144,7 +143,10 @@ export interface PlaceSuggestion {
 /** A search result handed to the form: the place's lookup, plus the name the customer tapped. */
 export interface PickedPlace {
   lookup: LocationLookup;
+  /** The tapped search result's name; empty for a spot chosen on the map. */
   name: string;
+  /** How the spot was chosen. A search pick is "manual" (the default). */
+  source?: LocationSource;
 }
 
 /** The address Home, Menu and the Cart deliver to, with what they need to say about it. */

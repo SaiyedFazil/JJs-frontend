@@ -24,7 +24,6 @@ const lookupFromWire = (payload: LocationLookupPayload): LocationLookup => ({
   address: payload.address && {
     formattedAddress: payload.address.formatted_address,
     placeId: payload.address.place_id,
-    building: payload.address.building,
     street: payload.address.street,
     area: payload.address.area,
     city: payload.address.city,

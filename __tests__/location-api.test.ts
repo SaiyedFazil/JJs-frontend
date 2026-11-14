@@ -49,7 +49,6 @@ describe('locationApi.reverseGeocode', () => {
         formattedAddress:
           'Shanti Apartments, MG Road, Navrangpura, Ahmedabad, Gujarat 380009, India',
         placeId: 'ChIJwe1EZjDG5zsRaYxkjY_tpF0',
-        building: 'Shanti Apartments',
         street: 'MG Road',
         area: 'Navrangpura',
         city: 'Ahmedabad',

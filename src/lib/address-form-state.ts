@@ -66,6 +66,8 @@ export interface AddressFormState {
   lookup: LookupState;
   /** A search pick's name, shown until the map moves. */
   placeName: string | null;
+  /** The customer's own number can be the contact: without it, contact details stay on. */
+  ownerPhoneUsable: boolean;
   formattedAddress: string | null;
   placeId: string | null;
 }
@@ -120,6 +122,22 @@ export const FIELD_ORDER: FormFieldKey[] = [
   'receiverPhone',
 ];
 
+/**
+ * Contact details a label starts with: Home and Office are usually the
+ * customer's own, "Other" usually someone else's. Always on when the
+ * customer's own number can't be the contact.
+ */
+const contactDefault = (label: AddressLabel, ownerPhoneUsable: boolean) =>
+  label === 'other' || !ownerPhoneUsable;
+
+/** The receiver's errors go with the receiver's fields. */
+const withoutReceiverErrors = (errors: FieldErrors): FieldErrors => {
+  const rest = { ...errors };
+  delete rest.receiverName;
+  delete rest.receiverPhone;
+  return rest;
+};
+
 const EMPTY_VALUES: AddressFormValues = {
   flat: '',
   floor: '',
@@ -148,7 +166,10 @@ export const initialFormState = ({
 }): AddressFormState => {
   const base: AddressFormState = {
     mode: 'add',
-    values: { ...EMPTY_VALUES, contactOn: !owner.phoneUsable },
+    values: {
+      ...EMPTY_VALUES,
+      contactOn: contactDefault(EMPTY_VALUES.label, owner.phoneUsable),
+    },
     saved: {},
     touched: {},
     errors: {},
@@ -161,6 +182,7 @@ export const initialFormState = ({
     placeName: null,
     formattedAddress: null,
     placeId: null,
+    ownerPhoneUsable: owner.phoneUsable,
   };
   if (!address) return base;
 
@@ -216,22 +238,26 @@ const cut = (field: TextLimitKey, value: string) =>
   value.slice(0, TEXT_LIMITS[field].max);
 
 /**
- * What an untouched building or area becomes after a lookup: the lookup's
- * value; or, when it has none, empty — except an edit's saved value, which a
- * lookup with nothing to offer never wipes.
+ * What an untouched area becomes after a lookup that names none: empty —
+ * except an edit's saved area, which a lookup with nothing to offer never
+ * wipes.
  */
-const followLookup = (
-  state: AddressFormState,
-  field: 'building' | 'area',
-  found: string,
-): string => {
-  if (found) return cut(field, found);
-  const current = state.values[field];
-  const isSaved = current !== '' && current === state.saved[field];
-  return isSaved ? current : '';
+const areaWithoutLookup = (state: AddressFormState): string => {
+  const current = state.values.area;
+  return current !== '' && current === state.saved.area ? current : '';
 };
 
-/** A lookup's answer, applied: untouched fields follow it, typed ones stay. */
+/** The street and area a lookup found, as the form's area field. */
+const mapArea = (found: LocationLookup['address']): string =>
+  cut('area', [found?.street, found?.area].filter(Boolean).join(', '));
+
+/**
+ * A lookup's answer, applied. The area is the map's whenever the map names
+ * one, so it always matches the pin; only a spot with no street or area
+ * leaves it to the customer. Flat, building and the rest are theirs to type:
+ * the map never pre-fills them. City, state and PIN come from the map and
+ * stay hidden unless it lacks one.
+ */
 const applyLookup = (
   state: AddressFormState,
   lookup: LocationLookup,
@@ -242,20 +268,22 @@ const applyLookup = (
   if (found?.city) values.city = cut('city', found.city);
   if (found?.state) values.state = cut('state', found.state);
   if (found?.pinCode) values.pinCode = found.pinCode;
-  if (!state.touched.building) {
-    values.building = followLookup(state, 'building', found?.building ?? '');
-  }
-  if (!state.touched.area) {
-    values.area = followLookup(
-      state,
-      'area',
-      [found?.street, found?.area].filter(Boolean).join(', '),
-    );
+  const area = mapArea(found);
+  const touched = { ...state.touched };
+  const errors = { ...state.errors };
+  if (area) {
+    values.area = area;
+    delete touched.area;
+    delete errors.area;
+  } else if (!state.touched.area) {
+    values.area = areaWithoutLookup(state);
   }
 
   return {
     ...state,
     values,
+    touched,
+    errors,
     lookup: { status: 'done', lookup },
     formattedAddress: found?.formattedAddress ?? null,
     placeId: found?.placeId ?? null,
@@ -267,7 +295,7 @@ const isLoadingAt = (state: AddressFormState, at: Coordinates) =>
   metersBetween(state.lookup.at, at) < SAME_SPOT_M;
 
 /** The spot the current lookup is about (asked, answered or failed), if any. */
-export const lookupSpot = (state: AddressFormState): Coordinates | null => {
+const lookupSpot = (state: AddressFormState): Coordinates | null => {
   switch (state.lookup.status) {
     case 'loading':
     case 'failed':
@@ -298,6 +326,7 @@ export const addressFormReducer = (
 ): AddressFormState => {
   switch (action.type) {
     case 'edit': {
+      if (action.field === 'area' && isAreaLocked(state)) return state;
       const value =
         action.field === 'receiverPhone'
           ? cleanPhone(action.value)
@@ -314,20 +343,23 @@ export const addressFormReducer = (
     case 'blur':
       return state.touched[action.field] ? recheck(state, action.field) : state;
     case 'setLabel': {
+      // Each label brings its own default; the switch overrides it until the
+      // label changes again.
+      const contactOn = contactDefault(action.label, state.ownerPhoneUsable);
       const next = {
         ...state,
-        values: { ...state.values, label: action.label },
+        values: { ...state.values, label: action.label, contactOn },
+        errors: contactOn ? state.errors : withoutReceiverErrors(state.errors),
       };
       return state.errors.customLabel ? recheck(next, 'customLabel') : next;
     }
     case 'toggleContact': {
       const contactOn = !state.values.contactOn;
-      const errors = { ...state.errors };
-      if (!contactOn) {
-        delete errors.receiverName;
-        delete errors.receiverPhone;
-      }
-      return { ...state, values: { ...state.values, contactOn }, errors };
+      return {
+        ...state,
+        values: { ...state.values, contactOn },
+        errors: contactOn ? state.errors : withoutReceiverErrors(state.errors),
+      };
     }
     case 'pinPlaced':
       return {
@@ -387,9 +419,9 @@ export const addressFormReducer = (
           pin: action.place.lookup.coordinates,
           awaitingFix: false,
           dragging: false,
-          locationSource: 'manual',
+          locationSource: action.place.source ?? 'manual',
           approximate: false,
-          placeName: action.place.name,
+          placeName: action.place.name || null,
         },
         action.place.lookup,
       );
@@ -401,6 +433,27 @@ export const addressFormReducer = (
     case 'serverErrors':
       return { ...state, errors: { ...state.errors, ...action.errors } };
   }
+};
+
+/**
+ * The area can't be typed over while it is the map's: the value the last
+ * lookup gave, or an edit's saved one before its location changes. Only a
+ * value that passes validation is locked, so the customer can always fix
+ * one that doesn't.
+ */
+export const isAreaLocked = (state: AddressFormState): boolean => {
+  const { lookup, values } = state;
+  const fromMap =
+    lookup.status === 'done'
+      ? mapArea(lookup.lookup.address)
+      : state.mode === 'edit' && lookup.status === 'idle'
+        ? (state.saved.area ?? '')
+        : '';
+  return (
+    fromMap !== '' &&
+    values.area === fromMap &&
+    validateField('area', values, contextOf(state)) === null
+  );
 };
 
 /**

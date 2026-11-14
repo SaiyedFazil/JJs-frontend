@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import {
   CommonActions,
+  StackActions,
   useNavigation,
   useRoute,
   type NavigationProp,
@@ -29,20 +30,28 @@ export const useRouteToast = (show: (message: string) => void): void => {
  * for a screen whose predecessor is in the same stack (the form over the list
  * or the Cart); the list itself returns to tabs through its own origin.
  */
-export const useGoBackWithToast = (): ((message: string) => void) => {
+export const useGoBackWithToast = (): ((
+  message: string,
+  /** How many screens to go back: 2 skips the map picker under the form. */
+  levels?: number,
+) => void) => {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
 
   return useCallback(
-    (message: string) => {
+    (message: string, levels = 1) => {
       const state = navigation.getState();
-      const previous = state?.routes[state.index - 1];
-      if (previous) {
+      const target = state?.routes[state.index - levels];
+      if (target) {
         navigation.dispatch({
           ...CommonActions.setParams({ toast: message }),
-          source: previous.key,
+          source: target.key,
         });
       }
-      navigation.goBack();
+      if (levels > 1 && target) {
+        navigation.dispatch(StackActions.pop(levels));
+      } else {
+        navigation.goBack();
+      }
     },
     [navigation],
   );
