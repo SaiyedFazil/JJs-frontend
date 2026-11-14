@@ -1,5 +1,10 @@
-import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useEffect, useMemo } from 'react';
+import {
+  DefaultTheme,
+  NavigationContainer,
+  type Theme,
+} from '@react-navigation/native';
+import { useCSSVariable } from 'uniwind';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
@@ -27,13 +32,27 @@ export const RootNavigator = () => {
   const profileCompleted = useAuthStore(state => state.profileCompleted);
   const rehydrate = useAuthStore(state => state.rehydrate);
 
+  // Every screen's container on the app's canvas, not React Navigation's
+  // default grey — so no frame of a transition ever shows a foreign colour.
+  const canvas = useCSSVariable('--color-canvas');
+  const theme = useMemo<Theme>(
+    () =>
+      typeof canvas === 'string'
+        ? {
+            ...DefaultTheme,
+            colors: { ...DefaultTheme.colors, background: canvas },
+          }
+        : DefaultTheme,
+    [canvas],
+  );
+
   useEffect(() => {
     rehydrate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={theme}>
       <Stack.Navigator
         screenOptions={{ headerShown: false, animation: 'none' }}
       >
