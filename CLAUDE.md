@@ -179,6 +179,16 @@ ESLint (`@react-native` ruleset) + Prettier (single quotes, trailing commas) + H
 - adb uninstall com.jjskitchen.app
 - npm run android
 
+## Dependency versions are exact
+
+Every entry in `package.json` is an exact version, and `package-lock.json` is
+committed: together they are the record of what the app is built with. `.npmrc`
+sets `save-exact=true`, so `npm install <pkg>` keeps it that way. Install with
+`npm ci`; upgrade a library on purpose, one at a time, and check its changelog.
+A `^` range once let `npm install` pull react-native-screens 4.30.1 in silently,
+and with it the Android ≤12 grey veil (see Navigation). A patch in `patches/` is
+for one exact version: bump the library and the patch must be remade.
+
 ## After any dependency change, reset the Metro cache
 
 Run `npm run start:reset` (not `npm start`) after anything that rewrites
