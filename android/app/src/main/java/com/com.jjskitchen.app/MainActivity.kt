@@ -1,11 +1,21 @@
 package com.jjskitchen.app
 
+import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
+
+  /**
+   * Starts without the saved instance state, as react-native-screens requires. When Android
+   * kills the app in the background and later restores it, it would otherwise try to recreate
+   * the native screens' fragments before React Native has rendered them, and crash.
+   */
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
 
   /**
    * Returns the name of the main component registered from JavaScript. This is used to schedule
