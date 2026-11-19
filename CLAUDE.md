@@ -210,6 +210,17 @@ the other serialises, and `bundleRelease` fails with
 source map, so they hide it). **Bump these three with every React Native
 upgrade.** `__tests__/metro-single-copy.test.ts` fails if they drift.
 
+### `glob` 8 under babel-plugin-module-resolver
+
+`overrides` gives babel-plugin-module-resolver (the `@/` alias) `glob` 8.1.0.
+Its latest release asks for glob 9, and every glob from 9.0.0 to 14.0.1 is in
+an `npm audit` advisory. glob 14 is not a drop-in: its CommonJS build has no
+default export, and the plugin calls `glob.default.hasMagic`, so every `@/`
+import fails to compile. glob 8 is the API the plugin was written against and
+is outside the advisory; npm prints a deprecation notice for it on install.
+Drop the override once the plugin ships a release on a fixed glob. Never run
+`npm audit fix --force`: it downgrades the plugin instead.
+
 ## After any dependency change, reset the Metro cache
 
 Run `npm run start:reset` (not `npm start`) after anything that rewrites
