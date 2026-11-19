@@ -8,7 +8,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import type { TextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAddressMutations } from '@/hooks/use-addresses';
@@ -96,8 +96,8 @@ export const useAddressForm = ({
   const fieldRefs = useMemo(
     () =>
       Object.fromEntries(
-        FIELD_ORDER.map(field => [field, createRef<TextInput>()]),
-      ) as Record<FormFieldKey, RefObject<TextInput | null>>,
+        FIELD_ORDER.map(field => [field, createRef<TextInputInstance>()]),
+      ) as Record<FormFieldKey, RefObject<TextInputInstance | null>>,
     [],
   );
 

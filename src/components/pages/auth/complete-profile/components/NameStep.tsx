@@ -1,5 +1,5 @@
 import React from 'react';
-import { Keyboard, type TextInput } from 'react-native';
+import { Keyboard, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { User } from 'lucide-react-native';
 import { Button, TextField } from '@/components/ui';
@@ -11,7 +11,7 @@ interface NameStepProps {
   setLastName: (text: string) => void;
   isStep1Valid: boolean;
   handleNextStep: () => void;
-  lastNameInputRef: React.RefObject<TextInput | null>;
+  lastNameInputRef: React.RefObject<TextInputInstance | null>;
   handleLastNameFocus: () => void;
   handleLastNameBlur: () => void;
   isLoading: boolean;

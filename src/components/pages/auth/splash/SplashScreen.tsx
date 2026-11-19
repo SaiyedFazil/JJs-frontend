@@ -141,11 +141,7 @@ export const SplashScreen = () => {
       style={StyleSheet.absoluteFill}
       className="bg-hero items-center justify-center overflow-hidden"
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="transparent"
-        translucent
-      />
+      <StatusBar barStyle="light-content" />
 
       <EmberGlow />
 

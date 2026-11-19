@@ -3,7 +3,7 @@ import type {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  ScrollView,
+  ScrollViewInstance,
 } from 'react-native';
 
 /**
@@ -39,7 +39,7 @@ export const sectionAt = (
  * earlier section. The tab that was tapped stays lit until the user drags.
  */
 export const useScrollSpy = (ids: readonly string[]) => {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const idsRef = useRef(ids);
   const scrollY = useRef(0);
   const bodyY = useRef(0);

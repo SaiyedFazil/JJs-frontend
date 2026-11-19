@@ -3,6 +3,7 @@ import {
   StyleSheet,
   TextInput as RNTextInput,
   View,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 import Animated, {
@@ -56,7 +57,7 @@ export interface FloatingLabelFieldProps extends Pick<
  * a lock. It sits on the canvas: the notch matches the canvas above the line.
  */
 export const FloatingLabelField = forwardRef<
-  RNTextInput,
+  TextInputInstance,
   FloatingLabelFieldProps
 >(
   (

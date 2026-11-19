@@ -2,6 +2,7 @@ import React, { forwardRef, useState } from 'react';
 import {
   View,
   TextInput as RNTextInput,
+  type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -80,7 +81,7 @@ const THEME: Record<
   },
 };
 
-export const TextField = forwardRef<RNTextInput, TextFieldProps>(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(
   (
     {
       label,

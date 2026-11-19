@@ -4,6 +4,7 @@ import {
   TouchableOpacity,
   TextInput as RNTextInput,
   StyleSheet,
+  type TextInputInstance,
 } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { Text, type TextTone } from './Text';
@@ -60,7 +61,7 @@ const THEME: Record<
   },
 };
 
-export const OtpInput = forwardRef<RNTextInput, OtpInputProps>(
+export const OtpInput = forwardRef<TextInputInstance, OtpInputProps>(
   (
     {
       value,
@@ -74,11 +75,11 @@ export const OtpInput = forwardRef<RNTextInput, OtpInputProps>(
     ref,
   ) => {
     const [isFocused, setIsFocused] = useState(false);
-    const innerRef = useRef<RNTextInput>(null);
+    const innerRef = useRef<TextInputInstance>(null);
     const theme = THEME[surface];
 
     /** Keeps the forwarded ref usable while still owning focus internally. */
-    const setRefs = (node: RNTextInput | null) => {
+    const setRefs = (node: TextInputInstance | null) => {
       innerRef.current = node;
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;

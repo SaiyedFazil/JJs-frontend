@@ -4,6 +4,7 @@ import {
   TouchableOpacity,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { Text } from '@/components/ui';
 import type { MenuSection } from '../hooks/use-menu-catalog';
@@ -27,7 +28,7 @@ export const CategoryTabs = ({
   onSelect: (id: string) => void;
   onLayout: (e: LayoutChangeEvent) => void;
 }) => {
-  const railRef = useRef<ScrollView>(null);
+  const railRef = useRef<ScrollViewInstance>(null);
   const tabX = useRef<Record<string, number>>({});
 
   useEffect(() => {

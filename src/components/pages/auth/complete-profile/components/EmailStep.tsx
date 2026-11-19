@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TextInput, Keyboard } from 'react-native';
+import { View, Keyboard, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { Mail, ShieldCheck, Check } from 'lucide-react-native';
 import { Button, OtpInput, Text, TextField } from '@/components/ui';
@@ -14,7 +14,7 @@ interface EmailStepProps {
   setIsOtpFocused: (focused: boolean) => void;
   isLoading: boolean;
   isEmailValid: boolean;
-  emailOtpRef: React.RefObject<TextInput | null>;
+  emailOtpRef: React.RefObject<TextInputInstance | null>;
   handleVerifyEmail: () => void;
   handleFinish: () => void;
 }

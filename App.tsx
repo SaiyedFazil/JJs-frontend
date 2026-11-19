@@ -15,11 +15,7 @@ function App() {
     <AppProviders>
       {/* Dark glyphs: the canvas is Cream 50 everywhere except the
           splash, which sets its own bar style. */}
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor="transparent"
-        translucent
-      />
+      <StatusBar barStyle="dark-content" />
       <RootNavigator />
     </AppProviders>
   );

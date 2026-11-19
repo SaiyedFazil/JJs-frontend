@@ -1,8 +1,8 @@
 diff --git a/node_modules/@react-native/dev-middleware/dist/createDevMiddleware.js b/node_modules/@react-native/dev-middleware/dist/createDevMiddleware.js
-index f995330..5437944 100644
+index fb99b3e..36fb330 100644
 --- a/node_modules/@react-native/dev-middleware/dist/createDevMiddleware.js
 +++ b/node_modules/@react-native/dev-middleware/dist/createDevMiddleware.js
-@@ -81,7 +81,7 @@ function getExperiments(config) {
+@@ -84,7 +84,7 @@ function getExperiments(config) {
    return {
      enableOpenDebuggerRedirect: config.enableOpenDebuggerRedirect ?? false,
      enableNetworkInspector: config.enableNetworkInspector ?? false,

@@ -7,7 +7,7 @@ import {
   StatusBar,
   StyleSheet,
   Keyboard,
-  TextInput,
+  type TextInputInstance,
   TouchableOpacity,
 } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -39,7 +39,7 @@ export const OtpVerificationScreen = () => {
   const [error, setError] = useState('');
   const [authToken, setAuthToken] = useState(route.params.authToken);
   const { resendTimer, canResend, startResendTimer } = useResendTimer();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   /** The code last sent for verification, so each entry is submitted once. */
   const submittedOtpRef = useRef('');
   const setAuth = useAuthStore(state => state.setAuth);
@@ -167,11 +167,7 @@ export const OtpVerificationScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1 bg-hero"
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="transparent"
-        translucent
-      />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         contentContainerStyle={[

@@ -5,7 +5,8 @@ import {
   ScrollView,
   TouchableOpacity,
   Keyboard,
-  type TextInput,
+  type ScrollViewInstance,
+  type TextInputInstance,
   Alert,
   StyleSheet,
   Platform,
@@ -37,10 +38,10 @@ export const CompleteProfileScreen = () => {
   const [, setIsOtpFocused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const scrollViewRef = useRef<ScrollView>(null);
-  const lastNameInputRef = useRef<TextInput>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const lastNameInputRef = useRef<TextInputInstance>(null);
   const isLastNameFocused = useRef(false);
-  const emailOtpRef = useRef<TextInput>(null);
+  const emailOtpRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidShow', () => {

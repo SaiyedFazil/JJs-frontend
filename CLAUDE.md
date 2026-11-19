@@ -23,7 +23,7 @@ npm test
 
 ## Architecture
 
-This is a **React Native CLI** app (v0.85, TypeScript strict mode) for a food ordering mobile experience.
+This is a **React Native CLI** app (v0.88, TypeScript strict mode) for a food ordering mobile experience.
 
 ### Entry Point Chain
 
@@ -32,6 +32,8 @@ index.js → App.tsx → AppProviders → RootNavigator (one stack) → AuthNavi
 ```
 
 `App.tsx` (repo root) renders `src/components/providers/AppProviders.tsx` — `GestureHandlerRootView` → `KeyboardProvider` → `SafeAreaProvider` → `HeroUINativeProvider` → `QueryProvider` (TanStack Query, inside HeroUI so a failed background change can toast) — around the status bar and `RootNavigator`.
+
+Drawing under the system bars comes from `AppTheme` (`android/app/src/main/res/values/styles.xml`) and `KeyboardProvider`'s three flags, with `edgeToEdgeEnabled=false` in `android/gradle.properties`. `<StatusBar>` sets only `barStyle`: React Native 0.87 removed `translucent` and `backgroundColor`.
 
 ### Folder Structure
 
@@ -117,7 +119,7 @@ Use the `src/components/ui/` primitives (`Text`, `Button`, `TextField`, `Floatin
 
 Auth, profile and saved addresses talk to the real API: `src/lib/api/auth/auth-api.ts` (send/verify/resend OTP, logout), `src/lib/api/user/user-api.ts` (GET/PATCH `/user/profile`), `src/lib/api/address/address-api.ts` (`/user/address`) and `src/lib/api/location/location-api.ts` (`/user/location/*`), through the Axios instance in `src/lib/api/api-client.ts`. The backend's contract for addresses is `D:\JJs\JJs-Backend\docs\frontend-address-delivery-zone-guide.md`. The planned stack for the rest of the backend integration: TanStack React Query v5 (already in, for addresses), Socket.IO Client (real-time orders).
 
-**Saved addresses are real** (`src/components/pages/addresses/`, spec: `docs/superpowers/specs/2026-11-01-addresses-design.md`, design: `docs/design/Addresses.dc.html`). The current address is the server's default; picking one makes it the default, so it applies everywhere. Only the server decides whether the kitchen delivers somewhere (`is_serviceable`, `distance_km`): an address outside the zone can be saved but never chosen, and the Cart's Proceed to Pay is blocked for it. The form validates every field in the app (`src/lib/address-validation.ts`, limits in `src/constants/address-fields.ts`) with limits at or under the server's. **Maps and location:** `react-native-maps` (Google on Android, Apple Maps on iOS) with `userInterfaceStyle="light"` — Google follows the phone's dark mode otherwise; the app's `GOOGLE_MAPS_API_KEY` is for the Maps SDK only, and every lookup (reverse geocode, autocomplete, place details) goes through the backend's `/user/location/*`, never Google directly. GPS is `@react-native-community/geolocation` with Android's own `PermissionsAndroid` (no permissions library); high accuracy times out indoors, so a timeout retries once at low accuracy. The picker opens at the customer's current address while GPS finds them, or — with none — on the area around the kitchen (`FALLBACK_CENTER`, zoomed out to `AREA_DELTA`, in `src/constants/map.ts`), so no single place looks chosen. While the opening fix is on its way, "Locating you…" veils the map (no pin, no Locate me; "Set it on the map instead" stops waiting), and the fix zooms the map in to street level. Without location permission, or with the phone's location off, the picker opens with the location sheet (`LocationPermissionSheet`, a draggable bottom sheet: drag or flick down, the scrim or back closes it) before anything else. Without a fix the view is only a view: Confirm stays off until the customer moves the map, taps Locate me or picks a search result. The map's padding is equal top and bottom, so Google's logo clears the card without moving the pin's centre. **iOS is not run yet** (Android only for now). Two things are known to need work before it ships: Apple Maps under Fabric reports `isGesture: false` for every drag (react-native-maps), so drags would be ignored; and with `skipPermissionRequests`, iOS never leaves "not determined" without `requestAuthorization`, so `locate()` must ask first there. Run `pod install` on a Mac before the first iOS build.
+**Saved addresses are real** (`src/components/pages/addresses/`, spec: `docs/superpowers/specs/2026-11-01-addresses-design.md`, design: `docs/design/Addresses.dc.html`). The current address is the server's default; picking one makes it the default, so it applies everywhere. Only the server decides whether the kitchen delivers somewhere (`is_serviceable`, `distance_km`): an address outside the zone can be saved but never chosen, and the Cart's Proceed to Pay is blocked for it. The form validates every field in the app (`src/lib/address-validation.ts`, limits in `src/constants/address-fields.ts`) with limits at or under the server's. **Maps and location:** `react-native-maps` (Google on Android, Apple Maps on iOS) with `userInterfaceStyle="light"` — Google follows the phone's dark mode otherwise; the app's `GOOGLE_MAPS_API_KEY` is for the Maps SDK only, and every lookup (reverse geocode, autocomplete, place details) goes through the backend's `/user/location/*`, never Google directly. GPS is `@react-native-community/geolocation` with Android's own `PermissionsAndroid` (no permissions library); high accuracy times out indoors, so a timeout retries once at low accuracy. The picker opens at the customer's current address while GPS finds them, or — with none — on the area around the kitchen (`FALLBACK_CENTER`, zoomed out to `AREA_DELTA`, in `src/constants/map.ts`), so no single place looks chosen. While the opening fix is on its way, "Locating you…" veils the map (no pin, no Locate me; "Set it on the map instead" stops waiting), and the fix zooms the map in to street level. Without location permission, or with the phone's location off, the picker opens with the location sheet (`LocationPermissionSheet`, a draggable bottom sheet: drag or flick down, the scrim or back closes it) before anything else. Without a fix the view is only a view: Confirm stays off until the customer moves the map, taps Locate me or picks a search result. The map's padding is equal top and bottom, so Google's logo clears the card without moving the pin's centre. **iOS is not run yet** (Android only for now). Three things are known to need work before it ships: Apple Maps under Fabric reports `isGesture: false` for every drag (react-native-maps), so drags would be ignored; with `skipPermissionRequests`, iOS never leaves "not determined" without `requestAuthorization`, so `locate()` must ask first there; and `ios/` still starts React Native from `AppDelegate`, while apps built with the iOS 27 SDK must use the UIScene lifecycle — port the React Native 0.88 template's `SceneDelegate.swift` and `Info.plist` scene manifest first. Run `pod install` on a Mac before the first iOS build.
 
 **The home screen is mock-only by design, apart from its header.** The header shows the real delivery address (`useCurrentAddress`, the saved-address query); everything else it renders comes from `src/data/menu.ts` (125 dishes) and `src/data/restaurant.ts` (hours, rating, ETA, distance). `HomeScreen`'s loading state is a `setTimeout`, not a request. Nothing in `src/components/pages/home/` makes a request itself.
 
@@ -161,11 +163,13 @@ Metro only bundles `jpg`, `jpeg`, `png`, `webp` and `gif`. `.avif` and `.jfif` a
 
 ESLint (`@react-native` ruleset) + Prettier (single quotes, trailing commas) + Husky pre-commit hooks. Run `npm run lint` before committing if hooks don't fire.
 
+Refs to React Native components take their instance types — `useRef<TextInputInstance>`, `useRef<ScrollViewInstance>`, `forwardRef<TextInputInstance, …>` — not the component (`useRef<TextInput>`): React Native 0.87's strict TypeScript API types a ref by what it holds.
+
 ## Android Requirements
 
 - Java 17 (OpenJDK Temurin) — strictly required by Gradle
 - Android Studio Panda 3 (2025.3.3)
-- Node ≥ 22.11.0
+- Node ^22.13.0, ^24.3.0 or ≥ 26 (React Native 0.88's `engines`)
 - Min SDK: API 26 (Android 8.0)
 
 ## Android APk
