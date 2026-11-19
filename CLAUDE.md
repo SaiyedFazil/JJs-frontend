@@ -172,7 +172,14 @@ ESLint (`@react-native` ruleset) + Prettier (single quotes, trailing commas) + H
 
 - cd android
 - ./gradlew clean
-- ./gradlew assembleRelease
+- ./gradlew assembleRelease (an APK, for side-loading only)
+- ./gradlew bundleRelease (the AAB that Google Play takes: `android/app/build/outputs/bundle/release/app-release.aab`)
+
+Release signing reads `MYAPP_UPLOAD_STORE_FILE`, `MYAPP_UPLOAD_KEY_ALIAS`,
+`MYAPP_UPLOAD_STORE_PASSWORD` and `MYAPP_UPLOAD_KEY_PASSWORD` from the Gradle
+user home (`C:\Users\<you>\.gradle\gradle.properties`), **never** from
+`android/gradle.properties`, which is in git. The upload keystore lives outside
+the repo. Never commit a keystore or its password.
 
 ## for run in local after apk
 
