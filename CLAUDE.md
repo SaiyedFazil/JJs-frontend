@@ -185,6 +185,13 @@ user home (`C:\Users\<you>\.gradle\gradle.properties`), **never** from
 `android/gradle.properties`, which is in git. The upload keystore lives outside
 the repo. Never commit a keystore or its password.
 
+A release build is shrunk by R8 and a debug build is not, so a dependency or
+build-tool upgrade is not checked until a release APK has run on a phone.
+`android.r8.strictFullModeForKeepRules=false` in `android/gradle.properties`
+keeps AGP 8's meaning of library keep rules: with AGP 9's default, R8 stripped
+the constructor of WorkManager's Room database (via react-native-maps) and the
+release app crashed at launch, while the debug app was fine.
+
 ## for run in local after apk
 
 - adb uninstall com.jjskitchen.app
