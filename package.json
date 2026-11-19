@@ -26,7 +26,6 @@
     "@tanstack/react-query": "5.108.0",
     "axios": "1.21.1",
     "heroui-native": "1.0.11",
-    "lottie-react-native": "7.5.1",
     "lucide-react-native": "1.76.0",
     "react": "19.2.7",
     "react-native": "0.86.0",
