@@ -245,3 +245,23 @@ Abort message: 'jsi.h: Object facebook::jsi::Value::getObject(Runtime &) &&:
 It looks like a native/build failure, but the build is fine and Gradle reports
 no error — only the JS is stale. `--reset-cache` is the fix; a Gradle clean is
 not, and will cost a long rebuild for nothing.
+
+## After upgrading a native library, clear its CMake cache
+
+`android/build.gradle` and `android/app/build.gradle` move every CMake build
+to a short path (`C:/cxx/<module>`, and `C:/c/a` for the app) to stay under
+Windows' path-length limit. Those folders live outside `node_modules`, so
+`npm install` never clears them. When a library that other modules link
+against is upgraded, the dependants keep its old build folder baked into their
+cached configuration and the native build fails:
+
+```
+ninja: error: '…/node_modules/react-native-worklets/android/build/intermediates/
+  cxx/Debug/<old hash>/obj/arm64-v8a/libworklets.so', needed by
+  '…/libgesturehandler.so', missing and no known rule to make it
+```
+
+Delete the upgraded library's folder and its dependants' under `C:/cxx`, plus
+`C:/c/a`, and build again. For `react-native-worklets` that is `C:/cxx/react-native-worklets`,
+`C:/cxx/react-native-reanimated` and `C:/cxx/react-native-gesture-handler`.
+`grep -rl <old hash> C:/cxx` lists every folder that still points at it.
