@@ -196,6 +196,20 @@ A `^` range once let `npm install` pull react-native-screens 4.30.1 in silently,
 and with it the Android ≤12 grey veil (see Navigation). A patch in `patches/` is
 for one exact version: bump the library and the patch must be remade.
 
+### Metro is pinned to React Native's
+
+`metro`, `metro-cache` and `metro-transform-worker` are devDependencies pinned
+to the Metro version React Native's CLI uses
+(`npm view @react-native/community-cli-plugin@<rn version> dependencies.metro`).
+Nothing imports them: they exist so there is one Metro. uniwind's Metro config
+swaps in its own transformer, which loads these packages from wherever uniwind
+resolves them, and its peer dependencies accept any version — unpinned, npm
+installs the newest Metro beside React Native's. One Metro then transforms and
+the other serialises, and `bundleRelease` fails with
+`Unexpected module with full source map found` (debug builds never serialise a
+source map, so they hide it). **Bump these three with every React Native
+upgrade.** `__tests__/metro-single-copy.test.ts` fails if they drift.
+
 ## After any dependency change, reset the Metro cache
 
 Run `npm run start:reset` (not `npm start`) after anything that rewrites
