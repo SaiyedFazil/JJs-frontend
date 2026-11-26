@@ -1,6 +1,7 @@
 import React from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/ui';
+import { EMBER_CARET } from '@/constants/caret';
 import { MAX_TIP, TIP_PRESETS } from '@/data/checkout';
 import { inr } from '@/data/orders';
 import type { TipChoice } from '@/store/checkout.store';
@@ -103,9 +104,8 @@ export const TipCard = ({
             autoFocus
             accessibilityLabel="Tip amount in rupees"
             className="h-11 flex-1 font-jakarta-700 text-body text-ink"
-            placeholderTextColorClassName="text-muted"
-            cursorColorClassName="text-ember"
-            selectionColorClassName="text-ember"
+            placeholderTextColorClassName="accent-muted"
+            {...EMBER_CARET}
           />
         </View>
       ) : null}

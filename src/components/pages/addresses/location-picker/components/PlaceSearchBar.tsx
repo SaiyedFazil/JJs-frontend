@@ -2,6 +2,7 @@ import React from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, Search, X } from 'lucide-react-native';
 import { Icon } from '@/components/ui';
+import { EMBER_CARET } from '@/constants/caret';
 
 /**
  * The search page's header row: back, then the search field — focused as the
@@ -43,9 +44,8 @@ export const PlaceSearchBar = ({
         autoCorrect={false}
         returnKeyType="search"
         className="flex-1 font-jakarta-600 text-fine text-ink-strong p-0"
-        placeholderTextColorClassName="text-muted"
-        cursorColorClassName="text-ember"
-        selectionColorClassName="text-ember"
+        placeholderTextColorClassName="accent-muted"
+        {...EMBER_CARET}
       />
       {query ? (
         <TouchableOpacity

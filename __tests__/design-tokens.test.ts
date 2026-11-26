@@ -165,7 +165,10 @@ describe('every color utility resolves to a token in global.css', () => {
     const out = new Map<string, string>();
     for (const { rel, abs } of sourceFiles()) {
       const src = fs.readFileSync(abs, 'utf8');
-      for (const m of src.matchAll(/\b(?:bg|text|border)-([a-z][a-z0-9-]*)/g)) {
+      // accent-* is the colour a Uniwind `*ColorClassName` prop reads.
+      for (const m of src.matchAll(
+        /\b(?:bg|text|border|accent)-([a-z][a-z0-9-]*)/g,
+      )) {
         if (!out.has(m[1])) out.set(m[1], rel);
       }
     }

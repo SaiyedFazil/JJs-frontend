@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
+import { EMBER_CARET } from '@/constants/caret';
 import { SectionLabel } from './SectionLabel';
 
 const MAX_LENGTH = 200;
@@ -39,9 +40,8 @@ export const CookingNotes = ({
         className={`min-h-18 rounded-lg border bg-surface px-3.5 py-3 font-jakarta-500 text-body text-ink ${
           isFocused ? 'border-ember' : 'border-card-hairline'
         }`}
-        placeholderTextColorClassName="text-muted"
-        cursorColorClassName="text-ember"
-        selectionColorClassName="text-ember"
+        placeholderTextColorClassName="accent-muted"
+        {...EMBER_CARET}
       />
     </View>
   );

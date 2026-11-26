@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Lock } from 'lucide-react-native';
+import { EMBER_CARET } from '@/constants/caret';
 import { Icon } from './Icon';
 import { Text, type TextTone } from './Text';
 
@@ -128,8 +129,7 @@ export const FloatingLabelField = forwardRef<
             className={`flex-1 font-jakarta-600 text-item p-0 ${
               isReadOnly ? 'text-ink-soft' : 'text-ink'
             }`}
-            cursorColorClassName="text-ember"
-            selectionColorClassName="text-ember"
+            {...EMBER_CARET}
             onFocus={() => {
               setIsFocused(true);
               onFocus?.();

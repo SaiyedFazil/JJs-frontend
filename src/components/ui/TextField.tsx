@@ -6,6 +6,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { EMBER_CARET } from '@/constants/caret';
 import { Text, type TextTone } from './Text';
 import type { Surface } from './surface';
 
@@ -63,7 +64,7 @@ const THEME: Record<
     ground: 'bg-surface',
     disabledGround: 'bg-sunken',
     input: 'text-ink',
-    placeholder: 'text-muted',
+    placeholder: 'accent-muted',
     labelTone: 'muted',
     valueTone: 'ink',
     errorTone: 'chili',
@@ -74,7 +75,7 @@ const THEME: Record<
     ground: 'bg-hero-surface',
     disabledGround: 'bg-hero-surface',
     input: 'text-hero-foreground',
-    placeholder: 'text-hero-muted',
+    placeholder: 'accent-hero-muted',
     labelTone: 'hero-muted',
     valueTone: 'on-hero',
     errorTone: 'hero-danger',
@@ -141,8 +142,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(
             editable={!isDisabled}
             className={`flex-1 font-jakarta-600 text-item p-0 ${theme.input}`}
             placeholderTextColorClassName={theme.placeholder}
-            cursorColorClassName="text-ember"
-            selectionColorClassName="text-ember"
+            {...EMBER_CARET}
             onFocus={() => {
               if (isDisabled) return;
               setIsFocused(true);

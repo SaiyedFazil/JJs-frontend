@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, MapPin, Search, Star, X } from 'lucide-react-native';
 import { Icon, Text } from '@/components/ui';
+import { EMBER_CARET } from '@/constants/caret';
 import { SERVICE } from '@/data/restaurant';
 import { menuBarCopy } from '@/lib/address-format';
 import type { CurrentAddress } from '@/types/address.types';
@@ -109,9 +110,8 @@ export const MenuTopBar = ({
           autoCorrect={false}
           autoCapitalize="none"
           className="flex-1 font-jakarta-600 text-body text-ink-strong p-0"
-          placeholderTextColorClassName="text-muted"
-          cursorColorClassName="text-ember"
-          selectionColorClassName="text-ember"
+          placeholderTextColorClassName="accent-muted"
+          {...EMBER_CARET}
         />
         {query ? (
           <TouchableOpacity
