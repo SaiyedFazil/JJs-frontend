@@ -3,6 +3,7 @@ import { TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
 import { ArrowRight } from 'lucide-react-native';
 import { Icon, Text } from '@/components/ui';
 import { QuantityControl } from '@/components/custom/QuantityControl';
+import { rupees } from '@/lib/dish-pricing';
 
 /**
  * The sticky bar under the page, in one of four states:
@@ -74,14 +75,14 @@ export const OrderBar = ({
             onPress={onUpdate}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel={`Update item to ${quantity} for ₹${total}`}
+            accessibilityLabel={`Update item to ${quantity} for ${rupees(total)}`}
             className="flex-1 h-13 rounded-lg bg-ember shadow-ember-glow flex-row items-center justify-between px-4.5"
           >
             <Text variant="body" weight="800" tone="on-ember">
               Update item
             </Text>
             <Text variant="body" weight="800" tone="on-ember">
-              {`₹${total}`}
+              {`${rupees(total)}`}
             </Text>
           </TouchableOpacity>
         ) : isInCart ? (
@@ -89,7 +90,7 @@ export const OrderBar = ({
             onPress={onViewCart}
             activeOpacity={0.9}
             accessibilityRole="button"
-            accessibilityLabel={`In cart, ${quantity} for ₹${total}. View cart`}
+            accessibilityLabel={`In cart, ${quantity} for ${rupees(total)}. View cart`}
             className="flex-1 h-13 rounded-lg bg-hero flex-row items-center justify-between px-4.5"
           >
             <View className="flex-row items-center gap-2">
@@ -104,7 +105,7 @@ export const OrderBar = ({
               />
             </View>
             <Text variant="body" weight="800" tone="saffron">
-              {`₹${total}`}
+              {`${rupees(total)}`}
             </Text>
           </TouchableOpacity>
         ) : (
@@ -112,14 +113,14 @@ export const OrderBar = ({
             onPress={onAdd}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${quantity} to cart, ₹${total}`}
+            accessibilityLabel={`Add ${quantity} to cart, ${rupees(total)}`}
             className="flex-1 h-13 rounded-lg bg-ember shadow-ember-glow flex-row items-center justify-between px-4.5"
           >
             <Text variant="body" weight="800" tone="on-ember">
               Add to cart
             </Text>
             <Text variant="body" weight="800" tone="on-ember">
-              {`₹${total}`}
+              {`${rupees(total)}`}
             </Text>
           </TouchableOpacity>
         )}

@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/ui';
 import { QuantityControl } from '@/components/custom/QuantityControl';
+import { rupees } from '@/lib/dish-pricing';
 
 export const QuantityCard = ({
   unitPrice,
@@ -23,7 +24,7 @@ export const QuantityCard = ({
         Quantity
       </Text>
       <Text variant="fine" tone="label" weight="600" className="mt-0.5">
-        {`₹${unitPrice} each`}
+        {`${rupees(unitPrice)} each`}
       </Text>
     </View>
     <QuantityControl

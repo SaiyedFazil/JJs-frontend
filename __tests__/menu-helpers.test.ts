@@ -1,5 +1,5 @@
 import { resizedImage } from '../src/lib/cloudinary';
-import { discountPercent } from '../src/lib/dish-pricing';
+import { discountPercent, rupees } from '../src/lib/dish-pricing';
 import {
   quantityAfterAdd,
   quantityAfterRemove,
@@ -43,6 +43,25 @@ describe('discountPercent', () => {
   it('is 0 with no discount', () => {
     expect(discountPercent(400, 400)).toBe(0);
     expect(discountPercent(400, 300)).toBe(0);
+  });
+});
+
+describe('rupees', () => {
+  it('shows whole rupees without decimals, grouped the Indian way', () => {
+    expect(rupees(400)).toBe('₹400');
+    expect(rupees(1299)).toBe('₹1,299');
+    expect(rupees(125000)).toBe('₹1,25,000');
+  });
+
+  it('shows paise to two places', () => {
+    expect(rupees(450.5)).toBe('₹450.50');
+    expect(rupees(249.99)).toBe('₹249.99');
+  });
+
+  it('never shows floating-point noise from a total', () => {
+    // 99.9 × 3 is 299.70000000000005 in floating point.
+    expect(rupees(99.9 * 3)).toBe('₹299.70');
+    expect(rupees(0.1 + 0.2)).toBe('₹0.30');
   });
 });
 

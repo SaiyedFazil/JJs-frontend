@@ -5,7 +5,7 @@ import type { QtyLimits } from '@/lib/order-quantity';
 import { resizedImage } from '@/lib/cloudinary';
 import { findDish } from '@/lib/menu-query';
 import { tileKeyFor } from '@/constants/category-tiles';
-import { useMenu } from '@/hooks/use-menu';
+import { useMenuSnapshot } from '@/hooks/use-menu';
 import { byId } from '@/data/menu';
 
 /** What a real dish brings to the page beyond the sample shape. */
@@ -77,7 +77,7 @@ export const useDishPage = (
 ):
   | { item: MenuItem; detail?: DishDetail; extras?: RealDishExtras }
   | undefined => {
-  const { data: menu } = useMenu();
+  const { data: menu } = useMenuSnapshot();
   const dish = findDish(menu, dishId);
 
   return useMemo(() => {

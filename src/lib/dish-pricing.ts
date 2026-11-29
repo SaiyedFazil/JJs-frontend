@@ -1,4 +1,18 @@
 /**
+ * An amount as the customer reads it: whole rupees without decimals, paise to
+ * two places, grouped the Indian way (₹1,25,000). Rounded to the paisa first,
+ * so a total like 99.9 × 3 never shows floating-point noise.
+ */
+export const rupees = (amount: number): string => {
+  const paise = Math.round(amount * 100);
+  const fractional = paise % 100 !== 0;
+  return `₹${(paise / 100).toLocaleString('en-IN', {
+    minimumFractionDigits: fractional ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
+};
+
+/**
  * The saving on the MRP as a whole percent, rounded down so it never
  * overstates the discount. 0 when the dish sells at its MRP.
  *

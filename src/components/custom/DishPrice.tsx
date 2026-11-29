@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/ui';
-import { discountPercent } from '@/lib/dish-pricing';
+import { discountPercent, rupees } from '@/lib/dish-pricing';
 
 /**
  * A dish's price: the selling price, and — only when it sells below its MRP
@@ -29,12 +29,12 @@ export const DishPrice = ({
         weight="800"
         tone={dimmed ? 'label' : 'ink'}
       >
-        {`₹${price}`}
+        {rupees(price)}
       </Text>
       {off > 0 ? (
         <>
           <Text variant="fine" tone="muted" className="line-through">
-            {`₹${mrp}`}
+            {rupees(mrp)}
           </Text>
           <Text variant="micro" tone={dimmed ? 'label' : 'veg'} weight="800">
             {`${off}% OFF`}

@@ -39,6 +39,14 @@ export const menuQuery = () =>
     initialDataUpdatedAt: 0,
   });
 
+/**
+ * The dish page's view of the menu: the same cache and saved copy, but it
+ * never fetches. Opening a dish makes no request; the Menu tab owns the
+ * refreshing, and the page updates when it does.
+ */
+export const menuSnapshotQuery = () =>
+  queryOptions({ ...menuQuery(), enabled: false });
+
 /** A real dish by its id, or undefined (a sample dish's slug, or no menu yet). */
 export const findDish = (
   menu: Menu | undefined,

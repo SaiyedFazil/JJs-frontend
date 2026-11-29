@@ -1,6 +1,9 @@
 // The page hook reads the menu query (and so the HTTP client); these tests
 // are about the pure mapping.
-jest.mock('../src/hooks/use-menu', () => ({ useMenu: jest.fn() }));
+jest.mock('../src/hooks/use-menu', () => ({
+  useMenu: jest.fn(),
+  useMenuSnapshot: jest.fn(),
+}));
 jest.mock('../src/lib/menu-query', () => ({ findDish: jest.fn() }));
 
 import { dishToPage } from '../src/components/pages/product-detail/hooks/use-dish-page';

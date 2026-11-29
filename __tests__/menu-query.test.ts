@@ -26,6 +26,7 @@ import {
   fetchMenu,
   findDish,
   menuQuery,
+  menuSnapshotQuery,
 } from '../src/lib/menu-query';
 import {
   StorageKeys,
@@ -127,6 +128,15 @@ describe('menuQuery', () => {
         : options.initialData;
     expect(initial).toEqual(menu);
     expect(options.initialDataUpdatedAt).toBe(0);
+  });
+});
+
+describe('menuSnapshotQuery (the dish page)', () => {
+  it('reads the same cached menu but never fetches', () => {
+    const options = menuSnapshotQuery();
+    expect(options.queryKey).toEqual(MENU_KEY);
+    expect(options.enabled).toBe(false);
+    expect(options.initialData).toBe(menuQuery().initialData);
   });
 });
 

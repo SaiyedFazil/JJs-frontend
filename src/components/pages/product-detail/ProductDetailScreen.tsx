@@ -28,6 +28,7 @@ import { useCartStore } from '@/store/cart.store';
 import { useFavouritesStore } from '@/store/favourites.store';
 import { useDishOrder } from './hooks/use-dish-order';
 import { useDishPage, type RealDishExtras } from './hooks/use-dish-page';
+import { rupees } from '@/lib/dish-pricing';
 import { DishGallery } from './components/DishGallery';
 import { GalleryChrome } from './components/GalleryChrome';
 import { DishSummary } from './components/DishSummary';
@@ -161,7 +162,7 @@ const ProductDetail = ({
   const handleShare = () => {
     // Dismissing the share sheet rejects on some platforms; nothing to do.
     Share.share({
-      message: `${item.name} at JJ's Kitchen — ₹${item.base}`,
+      message: `${item.name} at JJ's Kitchen — ${rupees(item.base)}`,
     }).catch(() => {});
   };
 

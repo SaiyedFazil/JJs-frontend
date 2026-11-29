@@ -4,6 +4,7 @@ import type { Dish } from '@/types/menu.types';
 import { QuantityStepper, Text, VegBadge } from '@/components/ui';
 import { DishPrice } from '@/components/custom/DishPrice';
 import { tileKeyFor } from '@/constants/category-tiles';
+import { rupees } from '@/lib/dish-pricing';
 import { PhotoWindowContext } from '../hooks/use-photo-window';
 import { LazyDishPhoto } from './LazyDishPhoto';
 
@@ -59,7 +60,7 @@ export const MenuRow = memo(
           onPress={() => onOpen(dish)}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={`${dish.name}, ₹${dish.price}${
+          accessibilityLabel={`${dish.name}, ${rupees(dish.price)}${
             soldOut ? ', sold out' : ''
           }, view details`}
           className="flex-1 gap-1.5"
