@@ -1,91 +1,119 @@
 import { useMemo } from 'react';
-import type { MenuCategory, MenuItem } from '@/types/menu.types';
-import { CATEGORIES, MENU, byCategory } from '@/data/menu';
+import type { Dish, Menu } from '@/types/menu.types';
 
-export type MenuSort = 'bestseller' | 'price' | 'rating';
+/** 'bestseller' is offered only while some dish carries the flag. No rating sort: ratings are admin-only. */
+export type MenuSort = 'bestseller' | 'price';
 
-/** One category of the full menu, holding only the dishes that survive the filters. */
+/** One category of the menu, holding only the dishes that survive the filters. */
 export interface MenuSection {
-  id: MenuCategory['id'];
+  id: string;
   name: string;
-  items: MenuItem[];
+  /** The category's photo for the jump sheet, or null. */
+  image: string | null;
+  items: Dish[];
 }
 
-/** The same rule as the home screen's bestseller rail: a tag, not a hardcoded list. */
-export const isBestseller = (item: MenuItem) =>
-  item.tags.includes('bestseller');
-
-/**
- * Nothing sets `rating` yet (see menu.types.ts), so the Rating sort hides
- * itself rather than sorting by nothing. It appears on its own once the data
- * carries ratings.
- */
-export const HAS_RATINGS = MENU.some(m => m.rating != null);
-
-const ORDER: Record<MenuSort, (a: MenuItem, b: MenuItem) => number> = {
-  bestseller: (a, b) => Number(isBestseller(b)) - Number(isBestseller(a)),
-  price: (a, b) => a.base - b.base,
-  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
+const ORDER: Record<MenuSort, (a: Dish, b: Dish) => number> = {
+  bestseller: (a, b) => Number(b.isBestseller) - Number(a.isBestseller),
+  price: (a, b) => a.price - b.price,
 };
 
 /** Stable, so dishes that tie keep their menu order. */
-export const sortItems = (items: MenuItem[], sort: MenuSort | null) =>
-  sort ? [...items].sort(ORDER[sort]) : items;
+const sortDishes = (dishes: Dish[], sort: MenuSort | null) =>
+  sort ? [...dishes].sort(ORDER[sort]) : dishes;
 
-const passesVeg = (item: MenuItem, vegOnly: boolean) => !vegOnly || item.veg;
+const passesVeg = (dish: Dish, vegOnly: boolean) => !vegOnly || dish.isVeg;
 
 /**
- * Every category in menu order, minus the synthetic 'popular' rail (its dishes
- * already sit in their own sections). A category the veg filter empties is
- * dropped, so its tab disappears with it rather than jumping nowhere.
+ * Every category in the categories call's order, each holding its dishes in
+ * the products call's order. A dish whose category isn't in the list (one
+ * created between the two calls) still appears, in a section of its own at
+ * the end. A section the veg filter empties is dropped, so its tab
+ * disappears with it rather than jumping nowhere.
  */
 export const buildSections = (
+  menu: Menu,
   vegOnly: boolean,
   sort: MenuSort | null,
-): MenuSection[] =>
-  CATEGORIES.filter(c => c.id !== 'popular')
+): MenuSection[] => {
+  const byCategory = new Map<string, Dish[]>();
+  for (const dish of menu.dishes) {
+    const list = byCategory.get(dish.categoryId);
+    if (list) list.push(dish);
+    else byCategory.set(dish.categoryId, [dish]);
+  }
+
+  const listed = menu.categories.map(c => ({
+    id: c.id,
+    name: c.name,
+    image: c.image,
+  }));
+  const listedIds = new Set(listed.map(c => c.id));
+  const orphans = [...byCategory.values()]
+    .map(dishes => dishes[0])
+    .filter(first => !listedIds.has(first.categoryId))
+    .map(first => ({
+      id: first.categoryId,
+      name: first.categoryName,
+      image: null,
+    }));
+
+  return [...listed, ...orphans]
     .map(c => ({
-      id: c.id,
-      name: c.name,
-      items: sortItems(
-        byCategory(c.id).filter(m => passesVeg(m, vegOnly)),
+      ...c,
+      items: sortDishes(
+        (byCategory.get(c.id) ?? []).filter(d => passesVeg(d, vegOnly)),
         sort,
       ),
     }))
     .filter(s => s.items.length > 0);
+};
 
 /** Name or description, case-insensitive. An empty query matches nothing. */
-export const searchMenu = (
+export const searchDishes = (
+  dishes: Dish[],
   query: string,
   vegOnly: boolean,
   sort: MenuSort | null,
-): MenuItem[] => {
+): Dish[] => {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return sortItems(
-    MENU.filter(
-      m =>
-        passesVeg(m, vegOnly) &&
-        (m.name.toLowerCase().includes(q) ||
-          (m.desc?.toLowerCase().includes(q) ?? false)),
+  return sortDishes(
+    dishes.filter(
+      d =>
+        passesVeg(d, vegOnly) &&
+        (d.name.toLowerCase().includes(q) ||
+          d.description.toLowerCase().includes(q)),
     ),
     sort,
   );
 };
 
+/** Whether the Bestseller sort means anything yet (the backend adds the flag later). */
+export const hasBestsellers = (dishes: Dish[]): boolean =>
+  dishes.some(d => d.isBestseller);
+
+const NO_DISHES: Dish[] = [];
+
 export const useMenuCatalog = ({
+  menu,
   query,
   vegOnly,
   sort,
 }: {
+  menu: Menu | undefined;
   query: string;
   vegOnly: boolean;
   sort: MenuSort | null;
 }) => {
-  const sections = useMemo(() => buildSections(vegOnly, sort), [vegOnly, sort]);
+  const dishes = menu?.dishes ?? NO_DISHES;
+  const sections = useMemo(
+    () => (menu ? buildSections(menu, vegOnly, sort) : []),
+    [menu, vegOnly, sort],
+  );
   const results = useMemo(
-    () => searchMenu(query, vegOnly, sort),
-    [query, vegOnly, sort],
+    () => searchDishes(dishes, query, vegOnly, sort),
+    [dishes, query, vegOnly, sort],
   );
   const dishCount = useMemo(
     () => sections.reduce((n, s) => n + s.items.length, 0),
@@ -97,5 +125,6 @@ export const useMenuCatalog = ({
     results,
     dishCount,
     isSearching: query.trim().length > 0,
+    showBestsellerSort: hasBestsellers(dishes),
   };
 };
