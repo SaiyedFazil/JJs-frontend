@@ -8,6 +8,7 @@ import type {
 import { priceOf } from '@/data/menu';
 import { DEFAULT_SPICE } from '@/data/dish-details';
 import { useCartStore, type CartLine } from '@/store/cart.store';
+import { quantityAfterRemove, type QtyLimits } from '@/lib/order-quantity';
 
 /** The choices that make two orders of one dish two different cart lines. */
 export interface DishChoice {
@@ -52,12 +53,20 @@ export const cartLineId = (dishId: string, choice: DishChoice): string => {
  * line's choices, so its stepper edits the line as above. Change a choice
  * then and the order is `isUpdating`: the bar offers to update that line,
  * carrying its quantity across, instead of adding a second one beside it.
+ *
+ * A real dish brings its quantity `limits`: the draft starts at the minimum,
+ * + stops at the maximum (calling `onCap`, so the page can say why), and a
+ * cart line stepped below the minimum is removed. A sample dish has none,
+ * and keeps the old 1-and-up behaviour.
  */
 export const useDishOrder = (
   item: MenuItem,
   detail: DishDetail,
   editLineId?: string,
+  limits?: QtyLimits,
+  onCap?: () => void,
 ) => {
+  const minQty = limits?.min ?? 1;
   const editLine = useCartStore(s =>
     editLineId ? s.items.find(i => i.id === editLineId) : undefined,
   );
@@ -70,12 +79,13 @@ export const useDishOrder = (
     () => seed?.addOns.map(a => a.id) ?? [],
   );
   const [notes, setNotes] = useState(seed?.notes ?? '');
-  const [draftQuantity, setDraftQuantity] = useState(1);
+  const [draftQuantity, setDraftQuantity] = useState(minQty);
   /** Unset until stepped while updating; the line's own quantity until then. */
   const [updateQuantity, setUpdateQuantity] = useState<number | null>(null);
 
   const addItem = useCartStore(s => s.addItem);
   const decrementItem = useCartStore(s => s.decrementItem);
+  const removeItem = useCartStore(s => s.removeItem);
   const replaceItem = useCartStore(s => s.replaceItem);
 
   const choice: DishChoice = {
@@ -118,26 +128,34 @@ export const useDishOrder = (
       ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id],
     );
 
+  const atCap = limits != null && quantity >= limits.max;
+
   const increment = () => {
-    if (isUpdating) setUpdateQuantity(quantity + 1);
+    if (atCap) onCap?.();
+    else if (isUpdating) setUpdateQuantity(quantity + 1);
     else if (isInCart) addItem(line);
     else setDraftQuantity(q => q + 1);
   };
 
   /**
-   * A draft (or an update) stops at one; a cart line at one is removed, as on
-   * every list.
+   * A draft (or an update) stops at the minimum; a cart line at the minimum
+   * is removed, as on every list.
    */
   const decrement = () => {
-    if (isUpdating) setUpdateQuantity(Math.max(1, quantity - 1));
-    else if (isInCart) decrementItem(lineId);
-    else setDraftQuantity(q => Math.max(1, q - 1));
+    if (isUpdating) setUpdateQuantity(Math.max(minQty, quantity - 1));
+    else if (isInCart) {
+      const next = limits ? quantityAfterRemove(inCart, limits) : inCart - 1;
+      if (next === 0) removeItem(lineId);
+      else decrementItem(lineId);
+    } else setDraftQuantity(q => Math.max(minQty, q - 1));
   };
 
+  // Offered only while this configuration isn't in the cart; the draft it
+  // adds is already held between the limits.
   const addToCart = () => {
     addItem(line, draftQuantity);
     // So a line later stepped back out of the cart returns to a fresh draft.
-    setDraftQuantity(1);
+    setDraftQuantity(minQty);
   };
 
   /** Swaps the edited line for this configuration, in its place in the cart. */
@@ -159,7 +177,9 @@ export const useDishOrder = (
     total: unitPrice * quantity,
     isInCart,
     isUpdating,
-    canDecrement: isUpdating ? quantity > 1 : isInCart || quantity > 1,
+    canDecrement: isUpdating
+      ? quantity > minQty
+      : isInCart || quantity > minQty,
     increment,
     decrement,
     addToCart,

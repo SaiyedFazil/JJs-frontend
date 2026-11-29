@@ -3,6 +3,11 @@ import { cartLineId } from '../src/components/pages/product-detail/hooks/use-dis
 const plain = { addOnIds: [], notes: '' };
 
 describe('cartLineId', () => {
+  it('a real dish with no choices keeps its bare id, so the page stacks on the Menu line', () => {
+    // A real dish takes no portion, spice, add-ons or notes (dishToPage).
+    expect(cartLineId('6', plain)).toBe('6');
+  });
+
   it('a dish ordered as the quick ADD orders it keeps the bare dish id', () => {
     expect(cartLineId('tandoori-chicken', plain)).toBe('tandoori-chicken');
     expect(

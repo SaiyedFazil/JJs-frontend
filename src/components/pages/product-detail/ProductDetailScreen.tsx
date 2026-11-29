@@ -20,14 +20,14 @@ import {
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { MenuItem } from '@/types/menu.types';
+import type { DishDetail, MenuItem } from '@/types/menu.types';
 import type { MainStackParamList } from '@/types/navigation.types';
 import { EmptyState, FormScreen, Toast } from '@/components/ui';
-import { byId } from '@/data/menu';
 import { PORTION_SERVES, dishDetailOf } from '@/data/dish-details';
 import { useCartStore } from '@/store/cart.store';
 import { useFavouritesStore } from '@/store/favourites.store';
 import { useDishOrder } from './hooks/use-dish-order';
+import { useDishPage, type RealDishExtras } from './hooks/use-dish-page';
 import { DishGallery } from './components/DishGallery';
 import { GalleryChrome } from './components/GalleryChrome';
 import { DishSummary } from './components/DishSummary';
@@ -63,9 +63,15 @@ const TOAST_GAP = 12;
  */
 const ProductDetail = ({
   item,
+  detail: pageDetail,
+  extras,
   editLineId,
 }: {
   item: MenuItem;
+  /** A real dish's detail (dishToPage); a sample dish's comes from dish-details. */
+  detail?: DishDetail;
+  /** A real dish's MRP and quantity limits; absent for a sample dish. */
+  extras?: RealDishExtras;
   /** The cart line this page was opened to edit, if any. */
   editLineId?: string;
 }) => {
@@ -73,16 +79,27 @@ const ProductDetail = ({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
-  const detail = useMemo(() => dishDetailOf(item), [item]);
-  const order = useDishOrder(item, detail, editLineId);
+  const [toast, setToast] = useState<string | null>(null);
+  const [barHeight, setBarHeight] = useState(0);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }, []);
+
+  const detail = useMemo(
+    () => pageDetail ?? dishDetailOf(item),
+    [pageDetail, item],
+  );
+  const order = useDishOrder(item, detail, editLineId, extras?.limits, () =>
+    showToast(`You can order up to ${extras?.limits.max}`),
+  );
 
   const isFavourite = useFavouritesStore(s => s.ids.includes(item.id));
   const toggleFavourite = useFavouritesStore(s => s.toggle);
   const cartItems = useCartStore(s => s.items);
   const addItem = useCartStore(s => s.addItem);
-
-  const [toast, setToast] = useState<string | null>(null);
-  const [barHeight, setBarHeight] = useState(0);
 
   // The photo runs up under the status bar, so its glyphs go light — only
   // while this screen is focused, so the screen beneath gets its own back.
@@ -102,13 +119,6 @@ const ProductDetail = ({
       };
     }, []),
   );
-
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showToast = useCallback((message: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
-  }, []);
 
   useEffect(
     () => () => {
@@ -167,7 +177,13 @@ const ProductDetail = ({
 
         {/* Pulled up over the photo's lower edge, as a sheet resting on it. */}
         <View className="-mt-5 rounded-t-xl bg-canvas px-5 pt-5">
-          <DishSummary item={item} detail={detail} serves={serves} />
+          <DishSummary
+            item={item}
+            detail={detail}
+            serves={serves}
+            price={extras ? { price: item.base, mrp: extras.mrp } : undefined}
+            showMeta={!extras}
+          />
 
           {item.portion ? (
             <PortionPicker
@@ -219,11 +235,14 @@ const ProductDetail = ({
           />
         ) : null}
 
-        <ReviewsSection
-          rating={detail.rating}
-          reviews={detail.reviews}
-          categoryId={item.cat}
-        />
+        {/* A real dish carries no reviews: ratings are for the kitchen only. */}
+        {extras ? null : (
+          <ReviewsSection
+            rating={detail.rating}
+            reviews={detail.reviews}
+            categoryId={item.cat}
+          />
+        )}
       </FormScreen>
 
       <GalleryChrome
@@ -267,9 +286,16 @@ const ProductDetail = ({
 export const ProductDetailScreen = () => {
   const navigation = useNavigation<Navigation>();
   const { params } = useRoute<RouteProp<MainStackParamList, 'ProductDetail'>>();
-  const item = byId[params.dishId];
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The gallery's box, so a real dish's photo is fetched at the size shown.
+  const page = useDishPage(
+    params.dishId,
+    width,
+    Math.round(width * GALLERY_RATIO) + insets.top,
+  );
 
-  if (!item) {
+  if (!page) {
     return (
       <View className="flex-1 bg-canvas">
         <EmptyState
@@ -283,7 +309,15 @@ export const ProductDetailScreen = () => {
   }
 
   // Keyed by dish so a different dish never inherits this one's choices.
-  return <ProductDetail key={item.id} item={item} editLineId={params.lineId} />;
+  return (
+    <ProductDetail
+      key={page.item.id}
+      item={page.item}
+      detail={page.detail}
+      extras={page.extras}
+      editLineId={params.lineId}
+    />
+  );
 };
 
 /** Layout-only: room under the last review before the bar. */
