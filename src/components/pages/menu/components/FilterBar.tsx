@@ -7,22 +7,25 @@ import type { MenuSort } from '../hooks/use-menu-catalog';
 const SORTS: { key: MenuSort; label: string }[] = [
   { key: 'bestseller', label: 'Bestseller' },
   { key: 'price', label: 'Price: Low to High' },
-  { key: 'rating', label: 'Rating' },
 ];
 
-/** Pure Veg, then the sort chips. Tapping the active chip clears the sort. */
+/**
+ * Pure Veg, then the sort chips. Tapping the active chip clears the sort.
+ * Bestseller appears only while some dish carries the backend's flag; there
+ * is no rating sort, since ratings are never shown to customers.
+ */
 export const FilterBar = ({
   vegOnly,
   onVegChange,
   sort,
   onSortChange,
-  showRatingSort,
+  showBestsellerSort,
 }: {
   vegOnly: boolean;
   onVegChange: (next: boolean) => void;
   sort: MenuSort | null;
   onSortChange: (next: MenuSort | null) => void;
-  showRatingSort: boolean;
+  showBestsellerSort: boolean;
 }) => (
   <ScrollView
     horizontal
@@ -33,7 +36,7 @@ export const FilterBar = ({
   >
     <VegSwitch value={vegOnly} onChange={onVegChange} />
 
-    {SORTS.filter(s => s.key !== 'rating' || showRatingSort).map(s => {
+    {SORTS.filter(s => s.key !== 'bestseller' || showBestsellerSort).map(s => {
       const isOn = sort === s.key;
       return (
         <TouchableOpacity

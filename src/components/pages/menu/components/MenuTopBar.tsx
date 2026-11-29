@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { ChevronLeft, MapPin, Search, Star, X } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Search, X } from 'lucide-react-native';
 import { Icon, Text } from '@/components/ui';
 import { EMBER_CARET } from '@/constants/caret';
 import { SERVICE } from '@/data/restaurant';
@@ -8,9 +8,10 @@ import { menuBarCopy } from '@/lib/address-format';
 import type { CurrentAddress } from '@/types/address.types';
 
 /**
- * The charcoal header: back, title, delivery line, rating, and the search
- * field. Unlike the home screen's SearchButton this is a real TextInput —
- * the menu filters in place rather than opening a search screen.
+ * The charcoal header: back, title, delivery line and the search field. No
+ * rating: ratings are for the kitchen, never shown to customers. Unlike the
+ * home screen's SearchButton this is a real TextInput — the menu filters in
+ * place rather than opening a search screen.
  */
 export const MenuTopBar = ({
   current,
@@ -81,21 +82,6 @@ export const MenuTopBar = ({
               {delivery.line}
             </Text>
           </TouchableOpacity>
-        </View>
-
-        <View
-          accessibilityLabel={`Rated ${SERVICE.rating}`}
-          className="flex-row items-center gap-1 bg-hero-surface rounded-sm px-2.5 py-1.5"
-        >
-          <Icon
-            icon={Star}
-            className="text-saffron"
-            size={12}
-            fill="currentColor"
-          />
-          <Text variant="fine" tone="saffron" weight="800">
-            {SERVICE.rating}
-          </Text>
         </View>
       </View>
 

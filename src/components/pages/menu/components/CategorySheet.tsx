@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Image,
   Modal,
+  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
 import { CATEGORY_EMOJI, CATEGORY_TINT, Icon, Text } from '@/components/ui';
+import { tileKeyFor } from '@/constants/category-tiles';
+import { resizedImage } from '@/lib/cloudinary';
 import type { MenuSection } from '../hooks/use-menu-catalog';
 import { CountBadge } from './CountBadge';
 
@@ -110,15 +114,7 @@ export const CategorySheet = ({
                     isActive ? 'bg-ember-wash' : ''
                   }`}
                 >
-                  <View
-                    className={`w-10 h-10 rounded-md items-center justify-center ${
-                      CATEGORY_TINT[section.id] ?? 'bg-sunken'
-                    }`}
-                  >
-                    <RNText style={styles.emoji}>
-                      {CATEGORY_EMOJI[section.id] ?? '\u{1F37D}'}
-                    </RNText>
-                  </View>
+                  <SectionIcon name={section.name} image={section.image} />
                   <Text
                     variant="body"
                     weight="700"
@@ -136,6 +132,49 @@ export const CategorySheet = ({
         </View>
       </View>
     </Modal>
+  );
+};
+
+/** The icon box, in dp: `w-10 h-10`. */
+const ICON_SIZE = 40;
+
+/**
+ * The category's own photo when the API has one; otherwise its cuisine tile,
+ * matched by name (a category the kitchen adds later gets the neutral tile).
+ */
+const SectionIcon = ({
+  name,
+  image,
+}: {
+  name: string;
+  image: string | null;
+}) => {
+  const [failed, setFailed] = useState(false);
+  const key = tileKeyFor(name);
+  const px = PixelRatio.getPixelSizeForLayoutSize(ICON_SIZE);
+
+  if (image && !failed) {
+    return (
+      <View className="w-10 h-10 rounded-md overflow-hidden bg-sunken">
+        <Image
+          source={{ uri: resizedImage(image, px, px) }}
+          resizeMode="cover"
+          accessible={false}
+          onError={() => setFailed(true)}
+          className="w-full h-full"
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View
+      className={`w-10 h-10 rounded-md items-center justify-center ${
+        CATEGORY_TINT[key] ?? 'bg-sunken'
+      }`}
+    >
+      <RNText style={styles.emoji}>{CATEGORY_EMOJI[key] ?? '\u{1F37D}'}</RNText>
+    </View>
   );
 };
 
