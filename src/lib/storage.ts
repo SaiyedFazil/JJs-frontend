@@ -2,6 +2,7 @@ import { createMMKV } from 'react-native-mmkv';
 import type { StoredUserProfile } from '@/types/user.types';
 import type { NotificationPreferences } from '@/types/notification.types';
 import type { Address } from '@/types/address.types';
+import type { Menu } from '@/types/menu.types';
 
 /**
  * Global MMKV storage instance.
@@ -22,6 +23,12 @@ export const StorageKeys = {
   AVATAR_ID: 'avatar_id', // index into the preset avatar set — device-local
   NOTIFICATION_PREFS: 'notification_prefs', // which topics are on — device-local
   ADDRESSES: 'addresses', // the last fetched address list — for instant first paint
+  /**
+   * The last fetched menu, for the Menu's instant first paint. Versioned, so
+   * a shape change never reads an old copy; personal once the products call
+   * carries `is_favourite`, so it goes at logout like the addresses.
+   */
+  MENU: 'menu_v1',
 } as const;
 
 // ── Access Token ──────────────────────────────────────────────────────────────
@@ -117,6 +124,36 @@ export const getCachedAddresses = (): Address[] | undefined => {
 export const setCachedAddresses = (list: Address[]): void =>
   storage.set(StorageKeys.ADDRESSES, JSON.stringify(list));
 
+// ── Menu ──────────────────────────────────────────────────────────────────────
+/**
+ * The last menu the server sent. Not the source of truth — the server is —
+ * but it lets the Menu paint the moment it opens, while the menu refetches.
+ * Anything that doesn't parse to `{ categories: [], dishes: [] }` is ignored.
+ */
+export const getCachedMenu = (): Menu | undefined => {
+  const raw = storage.getString(StorageKeys.MENU);
+  if (!raw) {
+    return undefined;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      Array.isArray((parsed as Menu).categories) &&
+      Array.isArray((parsed as Menu).dishes)
+    ) {
+      return parsed as Menu;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const setCachedMenu = (menu: Menu): void =>
+  storage.set(StorageKeys.MENU, JSON.stringify(menu));
+
 /**
  * Counts sign-outs on this device. Work that started under one session (a
  * list refetch, an optimistic rollback, a save) checks it before writing, so
@@ -139,6 +176,7 @@ export const clearAuthData = (): void => {
   storage.remove(StorageKeys.AVATAR_ID);
   storage.remove(StorageKeys.NOTIFICATION_PREFS);
   storage.remove(StorageKeys.ADDRESSES);
+  storage.remove(StorageKeys.MENU);
 };
 
 /**

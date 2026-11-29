@@ -133,3 +133,9 @@ export interface Dish {
   /** False until the backend sends `is_favourite`. */
   isFavourite: boolean;
 }
+
+/** Both menu calls' answers, fetched together as one query. */
+export interface Menu {
+  categories: DishCategory[];
+  dishes: Dish[];
+}
