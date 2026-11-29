@@ -26,7 +26,7 @@ export const StorageKeys = {
   /**
    * The last fetched menu, for the Menu's instant first paint. Versioned, so
    * a shape change never reads an old copy; personal once the products call
-   * carries `is_favourite`, so it goes at logout like the addresses.
+   * carries `is_favorite`, so it goes at logout like the addresses.
    */
   MENU: 'menu_v1',
 } as const;

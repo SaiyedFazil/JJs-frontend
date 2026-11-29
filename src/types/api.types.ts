@@ -205,8 +205,8 @@ export interface ProductPayload {
   category: { id: number; name: string };
   /** In this endpoint a boolean: true while the dish is in stock. */
   available_stock: boolean;
-  /** Coming: the dish is a bestseller. */
+  /** The dish is a bestseller. Optional: older servers don't send it. */
   is_bestseller?: boolean;
-  /** Coming: the dish is this customer's favourite (spelling to confirm). */
-  is_favourite?: boolean;
+  /** The dish is in this customer's favourites (personal: never cache across users). */
+  is_favorite?: boolean;
 }

@@ -93,7 +93,7 @@ The user chose **1** on 2026-11-29.
 
 The backend will add both to `GET /user/products` later (the user confirmed this on 2026-11-29). The app is built for them now, so no screen changes when they arrive:
 
-- `menu-api.ts` maps them to `isBestseller` and `isFavourite`, as `false` when absent. Confirm the exact key spelling when they ship; the backend's routes say "favorite", so the key may be `is_favorite`. Either way it is a one-line change in the mapper.
+- `menu-api.ts` maps them to `isBestseller` and `isFavourite`, as `false` when absent. **Confirmed 2026-11-29 (backend commit 33e5277): the key is `is_favorite`**, the American spelling, as in the backend's routes.
 - **`isBestseller`:**
   - It shows the BESTSELLER tag on the row.
   - The "Bestseller" sort chip appears only when at least one dish is a bestseller, so today the chip is hidden. That sort puts bestsellers first within each section, and stays stable otherwise.

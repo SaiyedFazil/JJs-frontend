@@ -128,9 +128,9 @@ export interface Dish {
   categoryName: string;
   /** False while the kitchen is out of it: shown, greyed, not orderable. */
   isAvailable: boolean;
-  /** False until the backend sends `is_bestseller`. */
+  /** From the backend's `is_bestseller`; false when absent. */
   isBestseller: boolean;
-  /** False until the backend sends `is_favourite`. */
+  /** From the backend's `is_favorite`; false when absent. */
   isFavourite: boolean;
 }
 

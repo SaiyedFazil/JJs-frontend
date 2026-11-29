@@ -87,7 +87,8 @@ describe('toDish', () => {
   });
 
   it('maps the coming flags when present', () => {
-    const dish = toDish({ ...wire, is_bestseller: true, is_favourite: true });
+    // The backend spells it `is_favorite` (commit 33e5277, 29 Nov 2026).
+    const dish = toDish({ ...wire, is_bestseller: true, is_favorite: true });
     expect(dish.isBestseller).toBe(true);
     expect(dish.isFavourite).toBe(true);
   });

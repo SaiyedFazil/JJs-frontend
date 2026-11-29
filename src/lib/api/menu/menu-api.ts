@@ -48,8 +48,8 @@ export const toDish = (p: ProductPayload): Dish => {
     // The one line to change if the backend renames this to `is_available`.
     isAvailable: p.available_stock === true,
     isBestseller: p.is_bestseller === true,
-    // Confirm the key's spelling when the backend ships it (its routes say "favorite").
-    isFavourite: p.is_favourite === true,
+    // The backend spells the key the American way, as its routes do.
+    isFavourite: p.is_favorite === true,
   };
 };
 
