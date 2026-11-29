@@ -15,7 +15,7 @@ import { EmptyState, Icon, Text, Toast, VegSwitch } from '@/components/ui';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useCartStore } from '@/store/cart.store';
 import { useFavouritesStore } from '@/store/favourites.store';
-import { MenuRow } from '@/components/pages/menu/components/MenuRow';
+import { FavouriteRow } from './components/FavouriteRow';
 import { useFavourites } from './hooks/use-favourites';
 import { FavouritesSectionHeader } from './components/FavouritesSectionHeader';
 import { UndoBanner } from '@/components/custom/UndoBanner';
@@ -33,8 +33,8 @@ const FLOATING_GAP = 12;
 const FLOATING_ALLOWANCE = 84;
 
 /**
- * The Saved tab: hearted dishes grouped by section, each drawn with the Menu
- * item-card (MenuRow) so the two screens read identically. A dish is removed
+ * The Saved tab: hearted dishes grouped by section, each drawn with the Menu's
+ * item-card layout (FavouriteRow) so the two screens read alike. A dish is removed
  * with the card's heart — optimistically, with a 4-second Undo — and can be
  * added to the cart from here like anywhere else.
  *
@@ -189,7 +189,7 @@ export const FavouritesScreen = () => {
               <FavouritesSectionHeader name={section.name} />
               <View className="gap-lg">
                 {section.items.map(item => (
-                  <MenuRow
+                  <FavouriteRow
                     key={item.id}
                     item={item}
                     quantity={quantities[item.id] ?? 0}
