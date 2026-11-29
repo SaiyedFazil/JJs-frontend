@@ -93,3 +93,43 @@ export interface DishDetail {
   takesNotes: boolean;
   pairings: MenuItem[];
 }
+
+/** A category of the real menu (GET /user/category/get-all-categories). */
+export interface DishCategory {
+  /** The server's numeric id, as a string — how the app keys sections. */
+  id: string;
+  name: string;
+  /** An https URL, or null. */
+  image: string | null;
+}
+
+/**
+ * A dish of the real menu (GET /user/products). The sample `MenuItem` above
+ * stays for Home until it moves to the API too.
+ */
+export interface Dish {
+  /** The server's numeric id, as a string — how cart lines, navigation and favourites address it. */
+  id: string;
+  name: string;
+  /** '' when the kitchen wrote none. */
+  description: string;
+  /** The selling price, in rupees. */
+  price: number;
+  /** Never below `price`; equal to it when there is no discount. */
+  mrp: number;
+  isVeg: boolean;
+  /** The smallest quantity one order takes (1 or more). */
+  minQty: number;
+  /** The largest quantity one order takes (never below `minQty`). */
+  maxQty: number;
+  /** An https URL, or null. */
+  image: string | null;
+  categoryId: string;
+  categoryName: string;
+  /** False while the kitchen is out of it: shown, greyed, not orderable. */
+  isAvailable: boolean;
+  /** False until the backend sends `is_bestseller`. */
+  isBestseller: boolean;
+  /** False until the backend sends `is_favourite`. */
+  isFavourite: boolean;
+}

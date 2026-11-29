@@ -180,3 +180,33 @@ export interface PlaceSuggestionPayload {
   secondary_text: string | null;
   distance_km: number | null;
 }
+
+/** One GET /user/category/get-all-categories row: a category with at least one active dish. */
+export interface CategoryPayload {
+  id: number;
+  name: string;
+  /** An https URL, or null; older rows held placeholder text. */
+  image: string | null;
+}
+
+/** One GET /user/products row: the whole menu comes in one response, in menu order. */
+export interface ProductPayload {
+  id: number;
+  name: string;
+  description: string | null;
+  /** Postgres DECIMAL: a number today, but a string is read the same way. */
+  selling_price: number | string;
+  mrp: number | string;
+  is_veg: boolean;
+  min_order_qty: number | null;
+  max_order_qty: number | null;
+  /** The primary photo's https URL, or null. */
+  image: string | null;
+  category: { id: number; name: string };
+  /** In this endpoint a boolean: true while the dish is in stock. */
+  available_stock: boolean;
+  /** Coming: the dish is a bestseller. */
+  is_bestseller?: boolean;
+  /** Coming: the dish is this customer's favourite (spelling to confirm). */
+  is_favourite?: boolean;
+}

@@ -32,10 +32,13 @@ export const ENDPOINTS = {
     PLACE: (placeId: string) =>
       `/user/location/place/${encodeURIComponent(placeId)}`,
   },
+  /**
+   * The customer menu, fetched whole and in the restaurant's order: no
+   * pagination. Categories is public; products needs the session.
+   */
   MENU: {
-    // CATEGORIES: '/menu/categories',
-    // ITEMS: '/menu/items',
-    // ITEM_DETAILS: (id: string) => `/menu/items/${id}`,
+    CATEGORIES: '/user/category/get-all-categories',
+    PRODUCTS: '/user/products',
   },
   ORDERS: {
     // LIST: '/orders',
