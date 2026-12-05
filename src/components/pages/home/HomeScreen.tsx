@@ -19,6 +19,7 @@ import { useRouteToast } from '@/hooks/use-route-toast';
 import { HomeHeader } from './components/HomeHeader';
 import { ClosedStrip } from './components/ClosedStrip';
 import { SignatureHero } from './components/SignatureHero';
+import { SignatureHeroSkeleton } from './components/SignatureHeroSkeleton';
 import { OffersRail } from './components/OffersRail';
 import { CategoryRail } from './components/CategoryRail';
 import { BestsellerRail } from './components/BestsellerRail';
@@ -152,11 +153,15 @@ export const HomeScreen = () => {
 
         {!isOpen ? <ClosedStrip /> : null}
 
-        <SignatureHero
-          items={SIGNATURES}
-          onAdd={handleAdd}
-          onOpen={handleOpen}
-        />
+        {isLoading ? (
+          <SignatureHeroSkeleton count={SIGNATURES.length} />
+        ) : (
+          <SignatureHero
+            items={SIGNATURES}
+            onAdd={handleAdd}
+            onOpen={handleOpen}
+          />
+        )}
         <OffersRail />
 
         {isLoading ? (
@@ -181,7 +186,7 @@ export const HomeScreen = () => {
               onRemove={handleRemove}
               onOpen={handleOpen}
             />
-            <ReorderRow onReorder={handleReorder} />
+            {/* <ReorderRow onReorder={handleReorder} /> */}
           </>
         )}
       </ScrollView>

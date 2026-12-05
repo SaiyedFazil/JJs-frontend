@@ -12,8 +12,11 @@ import { Star } from 'lucide-react-native';
 import type { MenuItem } from '@/types/menu.types';
 import { Text, ImageTile, ScrimFill, VegBadge } from '@/components/ui';
 
-/** The screen's horizontal gutter, `px-md` on the rail. Spec §4 spacing. */
-const GUTTER = 16;
+/**
+ * The screen's horizontal gutter, `px-md` on the rail. Spec §4 spacing.
+ * Exported so SignatureHeroSkeleton sizes its panel with the same maths.
+ */
+export const GUTTER = 16;
 
 /** One slide: the full-bleed photo panel that used to be the whole component. */
 const SignatureSlide = ({
